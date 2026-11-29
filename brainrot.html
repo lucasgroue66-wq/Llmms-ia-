@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>LLMMS BRAINROT CLICKER</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;user-select:none}
+:root{--bg:#120f24;--card:#1e1a38;--card2:#272249;--ink:#f3f1ff;--mut:#9b94c4;--acc:#a855f7;--gold:#f5c84b}
+html,body{height:100%}
+body{background:#07060f;display:flex;justify-content:center}
+#app{width:100%;max-width:440px;height:100dvh;background:radial-gradient(120% 60% at 50% 0%,#241b45,var(--bg));position:relative;overflow:hidden;display:flex;flex-direction:column;color:var(--ink)}
+#main{flex:1;overflow-y:auto}#main::-webkit-scrollbar{display:none}
+.wrap{padding:14px 14px 96px}
+h1{font-size:22px;font-weight:900;margin:4px 2px 12px;letter-spacing:.5px}
+h2{font-size:15px;font-weight:800;margin:18px 2px 8px;color:var(--mut);text-transform:uppercase;letter-spacing:1px}
+.hint{color:var(--mut);font-size:13px;line-height:1.45}
+.money{font-variant-numeric:tabular-nums}
+.card{background:var(--card);border-radius:16px;padding:14px;margin-bottom:12px}
+.btn{border:none;border-radius:12px;padding:11px 14px;font-weight:800;font-size:14px;cursor:pointer;background:var(--acc);color:#fff}
+.btn:active{transform:scale(.97)}.btn:disabled{opacity:.4}
+.btn.g{background:var(--card2);color:var(--ink)}
+.btn.gold{background:linear-gradient(135deg,#ffd76a,#e0a92a);color:#3a2a00}
+
+/* TAP */
+#tapView{display:flex;flex-direction:column;align-items:center;height:100%;padding:10px 14px 96px}
+.coinbar{text-align:center;margin-top:6px}
+.coinbar .c{font-size:34px;font-weight:900}
+.coinbar .ps{color:#7ef0ab;font-weight:800;font-size:14px;margin-top:2px}
+.tapzone{flex:1;display:flex;align-items:center;justify-content:center;width:100%;position:relative;cursor:pointer}
+.tapzone svg{width:62%;max-width:260px;filter:drop-shadow(0 16px 30px #0007);transition:transform .07s}
+.tapzone:active svg{transform:scale(.93)}
+.floatc{position:absolute;font-weight:900;color:var(--gold);font-size:22px;pointer-events:none;animation:fl .9s ease-out forwards;z-index:5}
+@keyframes fl{0%{opacity:1;transform:translateY(0)}100%{opacity:0;transform:translateY(-80px) scale(1.2)}}
+.upbtn{width:100%;border:none;border-radius:16px;padding:14px;background:linear-gradient(135deg,#7c3aed,#a855f7);color:#fff;font-weight:900;font-size:15px;cursor:pointer;display:flex;justify-content:space-between;align-items:center}
+.upbtn:disabled{opacity:.5}
+.upbtn small{display:block;font-weight:600;font-size:12px;opacity:.85}
+
+/* grids */
+.rowc{display:flex;align-items:center;gap:12px;background:var(--card);border-radius:14px;padding:10px 12px;margin-bottom:10px}
+.pic{width:56px;height:56px;border-radius:12px;background:var(--card2);display:grid;place-items:center;flex:none;overflow:hidden}
+.pic svg{width:48px;height:48px}
+.grow{flex:1;min-width:0}
+.t{font-weight:800;font-size:15px}
+.d{color:var(--mut);font-size:12px;margin-top:1px}
+.tag{display:inline-block;padding:1px 7px;border-radius:999px;font-size:10px;font-weight:900;color:#fff;vertical-align:middle}
+.colgrid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+.cell{background:var(--card);border-radius:14px;padding:10px 6px;text-align:center;position:relative;overflow:hidden}
+.cell svg{width:52px;height:52px}
+.cell .nm{font-size:11px;font-weight:800;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cell .cnt{position:absolute;top:5px;right:7px;font-size:11px;font-weight:900;color:var(--gold)}
+.cell.locked svg{filter:brightness(0) invert(.18)}
+.cell.locked .nm{color:#5a5480}
+
+/* egg reveal */
+.reveal{position:absolute;inset:0;background:#07060fee;z-index:60;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:20px}
+.reveal svg{width:160px;height:160px;animation:pop .4s ease-out}
+@keyframes pop{0%{transform:scale(.2);opacity:0}100%{transform:scale(1);opacity:1}}
+.reveal .rn{font-size:24px;font-weight:900}
+.shine{position:absolute;width:240px;height:240px;border-radius:50%;filter:blur(40px);opacity:.5;z-index:-1}
+
+/* nav */
+nav{display:flex;background:#0f0c20;border-top:1px solid #ffffff12;padding:8px 4px calc(8px + env(safe-area-inset-bottom))}
+nav button{flex:1;background:none;border:none;color:var(--mut);font-size:11px;font-weight:700;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px}
+nav button .e{font-size:20px}
+nav button.on{color:#fff}
+nav button.on .e{filter:drop-shadow(0 0 8px var(--acc))}
+
+#gear{position:absolute;top:10px;right:12px;z-index:30;width:32px;height:32px;border-radius:50%;background:#ffffff22;display:grid;place-items:center;font-size:16px;cursor:pointer}
+#reset{position:absolute;top:10px;left:12px;z-index:30;height:32px;padding:0 11px;border-radius:999px;background:#ef4444cc;color:#fff;display:flex;align-items:center;gap:4px;font-size:11px;font-weight:800;cursor:pointer}
+.overlay{position:absolute;inset:0;background:#000a;z-index:40;display:flex;align-items:center;justify-content:center;padding:18px}
+.sheet{background:var(--card);border-radius:18px;padding:16px;width:100%;max-width:360px;max-height:82%;overflow:auto}
+.sheet h3{margin-bottom:8px}
+.qty{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.qty button{flex:1;min-width:30%;border:none;border-radius:10px;padding:10px 6px;background:var(--card2);color:var(--ink);font-weight:700;cursor:pointer;font-size:13px}
+.toast{position:absolute;bottom:86px;left:50%;transform:translateX(-50%);background:#000d;color:#fff;padding:9px 15px;border-radius:999px;font-weight:700;font-size:13px;z-index:70;opacity:0;transition:opacity .2s;white-space:nowrap}
+.toast.on{opacity:1}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="reset">🔄 Reset</div>
+  <div id="gear">⚙️</div>
+  <div id="main"></div>
+  <nav id="nav"></nav>
+  <div id="toast" class="toast"></div>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+const S={coins:0,click:1,own:{},seen:{},luck:0,rb:0,best:null};
+const SAVE="brainrot_llmms1";
+function load(){try{const d=JSON.parse(localStorage.getItem(SAVE));if(d)Object.assign(S,d);}catch(e){}S.own=S.own||{};S.seen=S.seen||{};}
+function save(){try{localStorage.setItem(SAVE,JSON.stringify(S));}catch(e){}}
+
+const SUF=["","K","M","B","T","Qa","Qi","Sx","Sp","Oc","No","Dc"];
+function fmt(n){n=Math.floor(n);if(n<1000)return String(n);let i=0;while(n>=1000&&i<SUF.length-1){n/=1000;i++;}return (Math.floor(n*100)/100).toLocaleString('fr-FR')+SUF[i];}
+
+/* ---------- rarities ---------- */
+const RAR={C:["Commun","#8b93b8"],R:["Rare","#3b82f6"],E:["Épique","#a855f7"],L:["Légendaire","#f5a623"],S:["Secret","#ef4444"]};
+const RORD=["C","R","E","L","S"];
+
+/* ---------- brainrots (originaux) ---------- */
+// id, nom, rareté, couleur1, couleur2, trait, revenu/s
+const BR=[
+ ["gloubi","Gloubi","C","#5fd38a","#2f9e63","ears",1],
+ ["patapouf","Patapouf","C","#6aa8ff","#2f6fd3","antenna",2],
+ ["bananzo","Bananzo","C","#ffd24a","#d19a1f","horns",4],
+ ["mouftek","Mouftek","C","#c98cff","#8a4fd0","hat",6],
+ ["crocotek","Crocotek","R","#2bb3a3","#137a6e","teeth",16],
+ ["zizbot","Zizbot","R","#9aa6bd","#505a73","antenna",26],
+ ["grobil","Grobil","R","#ff8fab","#d1557a","ears",40],
+ ["fromagor","Fromagor","E","#ff914a","#c85f1f","horns",120],
+ ["lavanoid","Lavanoid","E","#ef4444","#a01f1f","spikes",190],
+ ["bulbo","Bulbo","E","#34d399","#0e8a5e","antenna",280],
+ ["spectra","Spectra","L","#22d3ee","#0e8aa0","halo",900],
+ ["goldi","Goldi Prime","L","#f5c84b","#c89a1f","crown",1500],
+ ["voidroi","Void Roi","S","#2a2a33","#050507","crown",6000],
+ ["prisma","Prisma","S","#ff6ec7","#7b2fd6","halo",10000]
+];
+const byId=id=>BR.find(b=>b[0]===id);
+
+function drawBR(c1,c2,feat){
+ const u="br"+(drawBR._n=(drawBR._n||0)+1);
+ let f="";
+ if(feat==="ears")f=`<ellipse cx="34" cy="26" rx="10" ry="16" fill="${c2}"/><ellipse cx="86" cy="26" rx="10" ry="16" fill="${c2}"/>`;
+ if(feat==="antenna")f=`<line x1="60" y1="22" x2="60" y2="4" stroke="${c2}" stroke-width="3"/><circle cx="60" cy="4" r="5" fill="#ffe08a"/>`;
+ if(feat==="horns")f=`<path d="M40 26 Q32 6 46 12 Z" fill="#f0f0f5"/><path d="M80 26 Q88 6 74 12 Z" fill="#f0f0f5"/>`;
+ if(feat==="spikes")f=`<path d="M40 18 L46 2 L52 18 Z M58 16 L64 0 L70 16 Z M76 18 L82 2 L88 18 Z" fill="${c2}"/>`;
+ if(feat==="crown")f=`<path d="M40 18 L46 6 L60 14 L74 6 L80 18 Z" fill="#f5c84b" stroke="#c89a1f" stroke-width="1.5"/>`;
+ if(feat==="halo")f=`<ellipse cx="60" cy="10" rx="24" ry="6" fill="none" stroke="#ffe08a" stroke-width="3"/>`;
+ if(feat==="hat")f=`<path d="M38 22 L82 22 L74 6 L46 6 Z" fill="${c2}"/><rect x="36" y="20" width="48" height="5" rx="2" fill="${c2}"/>`;
+ const mouth=feat==="teeth"
+  ? `<path d="M44 82 Q60 98 76 82 Q60 90 44 82 Z" fill="#6e1324"/><path d="M48 84 L52 92 L56 84Z M64 84 L68 92 L72 84Z" fill="#fff"/>`
+  : `<path d="M48 84 Q60 94 72 84" stroke="#15171c" stroke-width="3" fill="none" stroke-linecap="round"/>`;
+ return `<svg viewBox="0 0 120 120"><defs><radialGradient id="${u}" cx="40%" cy="34%" r="75%"><stop offset="0" stop-color="${c1}"/><stop offset="1" stop-color="${c2}"/></radialGradient></defs>`
+ +`<ellipse cx="60" cy="104" rx="40" ry="7" fill="#00000030"/>`+f
+ +`<ellipse cx="60" cy="68" rx="42" ry="40" fill="url(#${u})" stroke="#0003"/>`
+ +`<ellipse cx="46" cy="60" rx="12" ry="14" fill="#fff"/><ellipse cx="74" cy="60" rx="12" ry="14" fill="#fff"/>`
+ +`<circle cx="47" cy="62" r="6" fill="#15171c"/><circle cx="73" cy="62" r="6" fill="#15171c"/>`
+ +`<circle cx="49" cy="60" r="2" fill="#fff"/><circle cx="75" cy="60" r="2" fill="#fff"/>`
+ +mouth
+ +`<circle cx="33" cy="76" r="5" fill="#ff9db0" opacity=".55"/><circle cx="87" cy="76" r="5" fill="#ff9db0" opacity=".55"/></svg>`;
+}
+function picOf(id){const b=byId(id);return drawBR(b[3],b[4],b[5]);}
+
+/* ---------- eggs ---------- */
+// id, emoji, nom, prix, poids par rareté
+const EGGS=[
+ ["basic","🥚","Œuf basique",100,{C:.62,R:.26,E:.09,L:.028,S:.002}],
+ ["gold","🥇","Œuf doré",6000,{C:.30,R:.40,E:.20,L:.085,S:.015}],
+ ["void","🌌","Œuf du Vide",400000,{C:0,R:.18,E:.42,L:.30,S:.10}]
+];
+function rollRarity(weights){
+ const w=Object.assign({},weights), lk=1+S.luck*0.12;
+ w.E*=lk; w.L*=lk*1.1; w.S*=lk*1.3;
+ let tot=0; RORD.forEach(r=>tot+=w[r]||0);
+ let x=Math.random()*tot;
+ for(const r of RORD){ x-=(w[r]||0); if(x<=0) return r; }
+ return "C";
+}
+function openEgg(eggId,silent){
+ const egg=EGGS.find(e=>e[0]===eggId); if(!egg) return;
+ const rar=rollRarity(egg[4]);
+ const pool=BR.filter(b=>b[2]===rar); const got=pool[Math.floor(Math.random()*pool.length)]||BR[0];
+ S.own[got[0]]=(S.own[got[0]]||0)+1; S.seen[got[0]]=1;
+ if(!S.best || BR.findIndex(b=>b[0]===got[0])>BR.findIndex(b=>b[0]===S.best)) S.best=got[0];
+ save();
+ if(!silent) revealBR(got);
+ return got;
+}
+function revealBR(b){
+ const col=RAR[b[2]][1];
+ const ov=document.createElement("div"); ov.className="reveal"; ov.id="reveal";
+ ov.innerHTML=`<div class="shine" style="background:${col}"></div>${picOf(b[0])}<div class="rn">${b[1]}</div><div class="tag" style="background:${col};font-size:13px;padding:3px 12px">${RAR[b[2]][0]}</div><div class="hint" style="margin-top:4px">+${fmt(b[6])}/s</div><button class="btn" id="revok" style="margin-top:14px;padding:11px 30px">Super !</button>`;
+ $("app").appendChild(ov);
+ $("revok").onclick=()=>{ov.remove();render();};
+ ov.onclick=e=>{if(e.target===ov){ov.remove();render();}};
+}
+
+/* ---------- economy ---------- */
+function mult(){return 1+S.rb*0.3;}
+function perSec(){let s=0;for(const id in S.own){const b=byId(id);if(b)s+=b[6]*S.own[id];}return s*mult();}
+function clickVal(){return S.click*mult();}
+function upCost(){return Math.floor(15*Math.pow(1.17,S.click-1));}
+function rbReq(){return 1e6*Math.pow(12,S.rb);}
+
+/* ---------- views ---------- */
+let page="tap";
+function render(){document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("on",b.dataset.p===page));
+ if(page==="tap")viewTap();else if(page==="eggs")viewEggs();else if(page==="coll")viewColl();else viewBoost();}
+
+function viewTap(){
+ const mascot=S.best||"gloubi", up=upCost(), can=S.coins>=up;
+ $("main").innerHTML=`<div id="tapView">
+  <div class="coinbar"><div class="c money">🪙 ${fmt(S.coins)}</div><div class="ps money">+${fmt(perSec())}/s · ${fmt(clickVal())}/tap</div></div>
+  <div class="tapzone" id="tz">${picOf(mascot)}</div>
+  <button class="upbtn" id="up" ${can?'':'disabled'}><span>⬆️ Puissance de tap<small>Niveau ${S.click} → ${fmt((S.click+1)*mult())}/tap</small></span><span>🪙 ${fmt(up)}</span></button>
+ </div>`;
+ $("tz").onclick=e=>tap(e);
+ $("up").onclick=buyUp;
+}
+function tap(e){
+ const g=clickVal(); S.coins+=g; save();
+ const c=document.querySelector(".coinbar .c"); if(c)c.textContent="🪙 "+fmt(S.coins);
+ const tz=$("tz"); if(tz&&e){const r=tz.getBoundingClientRect();const f=document.createElement("div");f.className="floatc";f.textContent="+"+fmt(g);f.style.left=((e.clientX||r.left+r.width/2)-r.left-10)+"px";f.style.top=((e.clientY||r.top+r.height/2)-r.top-10)+"px";tz.appendChild(f);setTimeout(()=>f.remove(),900);}
+ const up=$("up"); if(up)up.disabled=S.coins<upCost();
+}
+function buyUp(){const c=upCost();if(S.coins<c)return;S.coins-=c;S.click++;save();viewTap();toast("⬆️ Tap niveau "+S.click);}
+
+function viewEggs(){
+ let h=`<div class="wrap"><h1>🥚 Œufs</h1><div class="card"><div class="t">🪙 ${fmt(S.coins)}</div><div class="hint">Ouvre des œufs pour obtenir des brainrots. Plus ils sont rares, plus ils rapportent !</div></div>`;
+ EGGS.forEach(egg=>{ h+=`<div class="rowc"><div class="pic" style="font-size:30px">${egg[1]}</div><div class="grow"><div class="t">${egg[2]}</div><div class="d">${oddsText(egg[4])}</div></div><div style="display:flex;flex-direction:column;gap:6px"><button class="btn ${egg[0]==='gold'?'gold':''}" data-egg="${egg[0]}" ${S.coins<egg[3]?'disabled':''}>🪙 ${fmt(egg[3])}</button><button class="btn g" data-egg10="${egg[0]}" ${S.coins<egg[3]*10?'disabled':''}>×10</button></div></div>`; });
+ h+=`</div>`; $("main").innerHTML=h;
+ document.querySelectorAll("[data-egg]").forEach(b=>b.onclick=()=>{const egg=EGGS.find(e=>e[0]===b.dataset.egg);if(S.coins<egg[3])return;S.coins-=egg[3];openEgg(egg[0]);});
+ document.querySelectorAll("[data-egg10]").forEach(b=>b.onclick=()=>{const egg=EGGS.find(e=>e[0]===b.dataset.egg10);if(S.coins<egg[3]*10)return;S.coins-=egg[3]*10;let best=null;for(let i=0;i<10;i++){const g=openEgg(egg[0],true);if(!best||BR.findIndex(x=>x[0]===g[0])>BR.findIndex(x=>x[0]===best[0]))best=g;}save();revealBR(best);toast("×10 ouverts !");});
+}
+function oddsText(w){return RORD.map(r=>w[r]>0?`<span style="color:${RAR[r][1]}">${(w[r]*100).toFixed(w[r]<.01?1:0)}%</span>`:null).filter(Boolean).join(" · ");}
+
+function viewColl(){
+ const seen=Object.keys(S.seen).length;
+ let h=`<div class="wrap"><h1>📖 Collection</h1><div class="card"><div class="t">${seen}/${BR.length} brainrots découverts</div><div class="hint">Complète ta collection en ouvrant des œufs.</div></div>`;
+ RORD.forEach(r=>{ const list=BR.filter(b=>b[2]===r); h+=`<h2 style="color:${RAR[r][1]}">${RAR[r][0]}</h2><div class="colgrid">`+list.map(b=>{ const have=S.seen[b[0]], cnt=S.own[b[0]]||0; return `<div class="cell ${have?'':'locked'}">${have?`<div class="cnt">×${cnt}</div>`:''}${picOf(b[0])}<div class="nm">${have?b[1]:'???'}</div><div class="d" style="font-size:10px">${have?'+'+fmt(b[6])+'/s':''}</div></div>`; }).join("")+`</div>`; });
+ h+=`</div>`; $("main").innerHTML=h;
+}
+
+function viewBoost(){
+ const lkCost=Math.floor(2000*Math.pow(1.6,S.luck)), req=rbReq(), canRb=S.coins>=req;
+ $("main").innerHTML=`<div class="wrap"><h1>⚡ Boost</h1>
+  <div class="card"><div class="t">🍀 Chance · niveau ${S.luck}</div><div class="hint">Augmente tes chances d'avoir des brainrots rares (+12 % par niveau).</div><button class="btn" id="luck" style="width:100%;margin-top:10px" ${S.coins<lkCost?'disabled':''}>Améliorer · 🪙 ${fmt(lkCost)}</button></div>
+  <div class="card"><div class="t">🌀 Renaissance · ${S.rb} fois</div><div class="hint">Recommence à zéro (pièces + puissance de tap), <b>mais tu gardes tous tes brainrots</b> et tu gagnes <b>+30 % de gains permanents</b> à chaque renaissance. Multiplicateur actuel : <b>×${mult().toFixed(1)}</b>.</div><button class="btn gold" id="rb" style="width:100%;margin-top:10px" ${canRb?'':'disabled'}>${canRb?'🌀 Renaître (+30 %)':'Il te faut 🪙 '+fmt(req)}</button></div></div>`;
+ $("luck").onclick=()=>{if(S.coins<lkCost)return;S.coins-=lkCost;S.luck++;save();viewBoost();toast("🍀 Chance niveau "+S.luck);};
+ $("rb").onclick=()=>{if(S.coins<req)return;if(!confirm("Renaître ? Tu perds tes pièces et ta puissance de tap, mais tu gardes tes brainrots et tu gagnes +30 % permanent."))return;S.coins=0;S.click=1;S.rb++;save();toast("🌀 Renaissance ! ×"+mult().toFixed(1));page="tap";render();};
+}
+
+/* ---------- nav ---------- */
+function buildNav(){const items=[["tap","🖐️","Taper"],["eggs","🥚","Œufs"],["coll","📖","Collection"],["boost","⚡","Boost"]];
+ $("nav").innerHTML=items.map(it=>`<button data-p="${it[0]}"><span class="e">${it[1]}</span>${it[2]}</button>`).join("");
+ document.querySelectorAll("#nav button").forEach(b=>b.onclick=()=>{page=b.dataset.p;render();$("main").scrollTop=0;});}
+
+/* ---------- admin / reset ---------- */
+$("gear").onclick=()=>{openSheet(`<h3>⚙️ Panel admin</h3>
+ <div class="hint">Triche comme tu veux.</div>
+ <div class="qty">${[1e4,1e6,1e9,1e12].map(a=>`<button data-give="${a}">+${fmt(a)} 🪙</button>`).join("")}</div>
+ <div class="qty"><button data-all="1">🐾 Débloquer tous les brainrots</button></div>
+ <div class="qty"><button data-luck="1">🍀 +5 chance</button><button data-rb="1">🌀 +1 renaissance</button></div>
+ <button class="btn" style="width:100%;background:#ef4444;margin-top:8px" id="adreset">🗑️ Réinitialiser</button>
+ <button class="btn g" style="width:100%;margin-top:8px" id="adclose">Fermer</button>`,()=>{
+  document.querySelectorAll("[data-give]").forEach(b=>b.onclick=()=>{S.coins+=+b.dataset.give;save();toast("+"+fmt(+b.dataset.give)+" 🪙");});
+  document.querySelector("[data-all]").onclick=()=>{BR.forEach(b=>{S.own[b[0]]=(S.own[b[0]]||0)+1;S.seen[b[0]]=1;});S.best=BR[BR.length-1][0];save();toast("Tous débloqués !");};
+  document.querySelector("[data-luck]").onclick=()=>{S.luck+=5;save();toast("🍀 +5");};
+  document.querySelector("[data-rb]").onclick=()=>{S.rb++;save();toast("🌀 +1");};
+  $("adreset").onclick=()=>{if(confirm("Tout réinitialiser ?")){localStorage.removeItem(SAVE);location.reload();}};
+  $("adclose").onclick=closeSheet;});};
+$("reset").onclick=()=>{if(confirm("⚠️ Reset data : pièces, brainrots et progression seront effacés. Continuer ?")){localStorage.removeItem(SAVE);location.reload();}};
+
+function openSheet(html,bind){closeSheet();const o=document.createElement("div");o.className="overlay";o.id="ov";o.innerHTML=`<div class="sheet">${html}</div>`;o.onclick=e=>{if(e.target===o)closeSheet();};$("app").appendChild(o);if(bind)bind();}
+function closeSheet(){const o=$("ov");if(o)o.remove();}
+let tt;function toast(m){const t=$("toast");t.textContent=m;t.classList.add("on");clearTimeout(tt);tt=setTimeout(()=>t.classList.remove("on"),1500);}
+
+/* ---------- loop ---------- */
+setInterval(()=>{const ps=perSec();if(ps>0){S.coins+=ps;save();if(page==="tap"){const c=document.querySelector(".coinbar .c");if(c)c.textContent="🪙 "+fmt(S.coins);}}},1000);
+
+/* ---------- init ---------- */
+load();
+if(Object.keys(S.own).length===0){S.own.gloubi=1;S.seen.gloubi=1;S.best="gloubi";}
+buildNav();render();
+</script>
+</body>
+</html>
