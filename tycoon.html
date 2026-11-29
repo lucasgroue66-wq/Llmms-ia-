@@ -105,13 +105,13 @@ nav button.on .nd{background:var(--blue);color:#fff;border-radius:50%}
 .catgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:8px}
 .catcard{background:var(--card);border-radius:16px;padding:10px;cursor:pointer;text-align:center;transition:transform .08s}
 .catcard:active{transform:scale(.97)}
-.catimg{background:linear-gradient(135deg,#d7e1f0,#eef2f8);border-radius:12px;padding:10px;margin-bottom:8px}
+.catimg{background:radial-gradient(75% 90% at 50% 20%,#ffffff,#e3eaf4 65%,#d2dcea);border-radius:12px;padding:10px;margin-bottom:8px;box-shadow:inset 0 -8px 14px -10px #00000022}
 .catimg svg{width:100%;height:68px;display:block}
 .catname{font-weight:800;color:var(--ink)}
 .catsub{color:var(--mut);font-size:12px;margin-top:2px}
 .shopgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .shop{background:var(--card);border-radius:16px;padding:10px;text-align:center;display:flex;flex-direction:column;gap:6px}
-.shimg{background:linear-gradient(135deg,#d7e1f0,#eef2f8);border-radius:12px;padding:8px}
+.shimg{background:radial-gradient(75% 90% at 50% 18%,#ffffff,#e3eaf4 65%,#d2dcea);border-radius:12px;padding:8px;box-shadow:inset 0 -8px 14px -10px #00000022}
 .shimg svg{width:100%;height:74px;display:block}
 .shname{font-weight:800;color:var(--ink);font-size:14px;line-height:1.2}
 .shsub{font-size:12px;font-weight:700}
@@ -141,7 +141,7 @@ function fmtMd(n){ if(n>=1e9) return '$ '+(n/1e9).toLocaleString('fr-FR',{maximu
 /* ---------- economy helpers ---------- */
 const upCost=()=>Math.round(20*Math.pow(1.72,S.lvl-1));
 const upGain=()=>Math.max(1,S.perClick*0.6);
-function netWorth(){ let w=S.bal; for(const k in S.biz){ const b=BIZ.find(x=>x[0]===k); if(b) w+=b[2]*S.biz[k]*6; } for(const k in S.stocks){ const st=STK.find(x=>x[0]===k); if(st) w+=(S.stocks[k]||0)*(st._p||st[2]); } ARTS.forEach(a=>{ if(S.arts[a[0]]) w+=a[6]; }); return w; }
+function netWorth(){ let w=S.bal; BIZ.forEach(b=>{ const st=bizState(b[0]); w+=b[3]*st.n*0.8; }); for(const k in S.stocks){ const st=STK.find(x=>x[0]===k); if(st) w+=(S.stocks[k]||0)*(st._p||st[3]); } ARTS.forEach(a=>{ if(S.arts[a[0]]) w+=a[6]; }); return w; }
 
 /* ---------- data ---------- */
 const BIZ=[
@@ -180,7 +180,15 @@ const ARTS=[
  ["r1","res","Villa moderne","villa","#2bb3a3","#178577",2.5e6,18],
  ["r2","res","Penthouse","villa","#6b7280","#434a55",15e6,28],
  ["r3","res","Manoir de campagne","mansion","#d9c6a3","#b49c73",95e6,40],
- ["r4","res","Château","mansion","#b9c0cc","#8a93a3",400e6,55]
+ ["r4","res","Château","mansion","#b9c0cc","#8a93a3",400e6,55],
+ ["c7","gar","Pick-up Baroud","suv","#4b6b2f","#2e4420",48e6,38],
+ ["c8","gar","Limousine VIP","car","#141414","#000000",120e6,48],
+ ["h5","han","Hélico de luxe","heli","#141414","#000000",45e6,34],
+ ["h6","han","Jet royal","jet","#f5c84b","#c89a1f",260e6,52],
+ ["p5","por","Catamaran","boat","#20bfa0","#128a72",6e6,20],
+ ["p6","por","Voilier classique","boat","#8a93a3","#5a616c",3.4e6,17],
+ ["r5","res","Villa bord de mer","villa","#eac56a","#c89a2f",40e6,34],
+ ["r6","res","Gratte-ciel privé","villa","#3b5bdb","#24399a",1.2e9,70]
 ];
 const DRAW={
  car:(a,b)=>{const u="cg"+(DRAW._n=(DRAW._n||0)+1);return `<svg viewBox="0 0 160 82"><defs><linearGradient id="${u}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs><ellipse cx="80" cy="74" rx="66" ry="6" fill="#00000022"/><path d="M12 56 Q14 42 34 40 L54 26 Q62 20 82 20 L104 22 Q122 25 130 40 L148 44 Q154 46 154 54 L154 58 Q154 62 148 62 L18 62 Q12 62 12 56Z" fill="url(#${u})" stroke="#00000033"/><path d="M58 30 Q64 25 80 25 L98 27 Q110 29 116 39 L86 39 L86 26Z" fill="#bfe3ff" opacity=".9"/><path d="M86 26 L86 39 L60 39 Q56 33 58 30Z" fill="#9fd0f5" opacity=".9"/><path d="M18 48 Q60 43 132 46" stroke="#ffffff55" fill="none" stroke-width="2"/><circle cx="48" cy="62" r="15" fill="#15171c"/><circle cx="48" cy="62" r="7" fill="#c9ced6"/><circle cx="48" cy="62" r="3" fill="#6b7280"/><circle cx="120" cy="62" r="15" fill="#15171c"/><circle cx="120" cy="62" r="7" fill="#c9ced6"/><circle cx="120" cy="62" r="3" fill="#6b7280"/><rect x="146" y="46" width="8" height="6" rx="2" fill="#ffe08a"/></svg>`;},
@@ -215,38 +223,57 @@ let page="gains";
 function render(){ document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("on",b.dataset.p===page));
   if(page==="gains") viewGains(); else if(page==="biz") viewBiz(); else if(page==="invest") viewInvest(); else if(page==="articles") viewArticles(); else viewProfil(); }
 
+const LVLMAX=28, AUTOCPS=3;
 function viewGains(){
-  const up=upCost(), can=S.bal>=up, prog=Math.min(100,(S.bal/up)*100);
+  const maxed=S.lvl>=LVLMAX, up=upCost(), can=S.bal>=up, prog=Math.min(100,(S.bal/up)*100);
   $("main").innerHTML=`<div id="clickView"><div class="toppad">
     <div class="balcard"><div class="sheen"></div><div class="cn">•  7439</div><div class="ex">05/28</div>
       <div class="lab">Solde :</div><div class="bal money">${fmt(S.bal)}</div></div>
-    <div class="pcpanel ${can?'':'locked'}" id="pcp">
+    <div class="pcpanel ${maxed?'':(can?'':'locked')}" id="pcp" ${maxed?'style="background:linear-gradient(135deg,#1f7a4d,#0f5c38);cursor:default"':''}>
       <div class="pc money">${fmt(S.perClick*S.mult)} <small>par clic</small></div>
-      <div class="lvrow"><span><b>${S.lvl}</b> niveau</span><span class="up">▲ ${fmt(upGain()*S.mult)} par clic</span></div>
+      ${maxed?`<div class="lvrow"><span>🏆 Niveau MAX (${LVLMAX})</span><span class="up">🤖 Auto-clic ×${AUTOCPS}/s actif</span></div>`:`<div class="lvrow"><span><b>${S.lvl}</b> niveau</span><span class="up">▲ ${fmt(upGain()*S.mult)} par clic</span></div>
       <div class="bar"><i style="width:${prog}%"></i></div>
-      <div class="cost money">${fmt(up)}</div></div>
+      <div class="cost money">${fmt(up)}</div>`}</div>
     </div>
     <div class="clickzone" id="cz">
       <div class="coin">$</div><div class="hand">👆</div>
       <div class="czcap">Cliquez dans cette zone pour gagner de l'argent</div>
     </div></div>`;
   $("cz").onclick=e=>doClick(e);
-  $("pcp").onclick=buyUpgrade;
+  if(S.lvl<LVLMAX) $("pcp").onclick=buyUpgrade;
 }
 function doClick(e){ const g=S.perClick*S.mult; S.bal+=g; save();
   // update numbers live without full re-render
   const bal=document.querySelector(".bal"); if(bal) bal.textContent=fmt(S.bal);
   const up=upCost(); const panel=$("pcp"); if(panel){ panel.classList.toggle("locked",S.bal<up); const bar=panel.querySelector(".bar>i"); if(bar) bar.style.width=Math.min(100,(S.bal/up)*100)+"%"; }
   const cz=$("cz"); if(cz){ const r=cz.getBoundingClientRect(); const x=(e&&e.clientX!=null?e.clientX-r.left:r.width/2); const y=(e&&e.clientY!=null?e.clientY-r.top:r.height/2); const f=document.createElement("div"); f.className="float"; f.textContent="+"+fmt(g).replace("$ ","$"); f.style.left=(x-10)+"px"; f.style.top=(y-14)+"px"; cz.appendChild(f); setTimeout(()=>f.remove(),1000); } }
-function buyUpgrade(){ const c=upCost(); if(S.bal<c) return toast("Pas assez d'argent"); S.bal-=c; S.perClick+=upGain(); S.lvl++; save(); viewGains(); toast("⬆️ Amélioration niveau "+S.lvl); }
+function buyUpgrade(){ if(S.lvl>=LVLMAX) return; const c=upCost(); if(S.bal<c) return toast("Pas assez d'argent"); S.bal-=c; S.perClick+=upGain(); S.lvl++; if(S.lvl>=LVLMAX) S.auto=true; save(); viewGains(); toast(S.lvl>=LVLMAX?"🏆 Niveau MAX atteint ! Auto-clic débloqué 🤖":"⬆️ Amélioration niveau "+S.lvl); }
 
-function viewBiz(){ let h=`<div class="wrap"><h1>Entreprise</h1><p class="hint">Achète des entreprises : elles te rapportent de l'argent <b>automatiquement</b>, même sans cliquer.</p><div class="card" style="margin-top:12px">`;
-  h+=`<div class="row"><div class="grow"><div class="t">Revenu passif</div><div class="d">généré chaque seconde</div></div><div class="price up money">${fmt(bizIncome())}/s</div></div></div>`;
-  BIZ.forEach(b=>{ const n=S.biz[b[0]]||0, cost=Math.round(b[3]*Math.pow(1.15,n)); h+=`<div class="card" style="padding:12px 14px"><div class="row" style="border:none;padding:4px 2px"><div class="ic">${b[1]}</div><div class="grow"><div class="t">${b[2]} ${n?`<span class="d">×${n}</span>`:''}</div><div class="d">+${fmt(b[4]*(n||1))}/s ${n?'':'· pas encore acheté'}</div></div><button class="b ${S.bal<cost?'':'bgr'}" data-biz="${b[0]}" ${S.bal<cost?'disabled':''}>${fmt(cost)}</button></div></div>`; });
+function bizState(k){ let v=S.biz[k]; if(typeof v==="number") v={n:v,pm:1,emp:0}; if(!v) v={n:0,pm:1,emp:0}; if(v.pm==null)v.pm=1; if(v.emp==null)v.emp=0; S.biz[k]=v; return v; }
+function bizDemand(pm){ return Math.max(.2,1.6-pm*0.6); }
+function bizUnit(b,st){ return b[4]*st.n*st.pm*bizDemand(st.pm)*(1+st.emp*0.12); }
+function bizCost(b,st){ return Math.round(b[3]*Math.pow(1.15,st.n)); }
+function bizIncome(){ let s=0; BIZ.forEach(b=>{ const st=bizState(b[0]); if(st.n>0) s+=bizUnit(b,st); }); return s; }
+function viewBiz(){ let h=`<div class="wrap"><h1>Entreprise</h1><div class="card" style="margin:10px 0 12px"><div class="row" style="border:none;padding:4px 2px"><div class="grow"><div class="t">💰 Revenu passif total</div><div class="d">généré chaque seconde</div></div><div class="price up money">${fmt(bizIncome())}/s</div></div></div><p class="hint" style="margin-bottom:10px">Achète des entreprises, construis-en plusieurs de la même, ajuste tes prix et recrute du personnel pour gagner plus.</p>`;
+  BIZ.forEach(b=>{ const st=bizState(b[0]), cost=bizCost(b,st); h+=`<div class="card" style="padding:12px 14px;cursor:pointer" data-mgr="${b[0]}"><div class="row" style="border:none;padding:2px"><div class="ic">${b[1]}</div><div class="grow"><div class="t">${b[2]} ${st.n?`<span class="d">×${st.n}</span>`:''}</div><div class="d">${st.n?`+${fmt(bizUnit(b,st))}/s · 🧑‍💼 ${st.emp} · prix ${Math.round(st.pm*100)}% · gérer ›`:`${fmtMd(cost)} pour démarrer`}</div></div>${st.n?`<button class="b bg" data-mgr2="${b[0]}">Gérer</button>`:`<button class="b ${S.bal<cost?'':'bgr'}" data-buy="${b[0]}" ${S.bal<cost?'disabled':''}>${fmtMd(cost)}</button>`}</div></div>`; });
   h+=`</div>`; $("main").innerHTML=h;
-  document.querySelectorAll("[data-biz]").forEach(bt=>bt.onclick=()=>{ const b=BIZ.find(x=>x[0]===bt.dataset.biz), n=S.biz[b[0]]||0, cost=Math.round(b[3]*Math.pow(1.15,n)); if(S.bal<cost) return; S.bal-=cost; S.biz[b[0]]=n+1; save(); viewBiz(); toast(b[2]+" acheté !"); });
+  document.querySelectorAll("[data-buy]").forEach(bt=>bt.onclick=e=>{ e.stopPropagation(); const b=BIZ.find(x=>x[0]===bt.dataset.buy), st=bizState(b[0]), cost=bizCost(b,st); if(S.bal<cost) return; S.bal-=cost; st.n++; save(); viewBiz(); toast(b[2]+" acheté !"); });
+  document.querySelectorAll("[data-mgr2]").forEach(bt=>bt.onclick=e=>{ e.stopPropagation(); bizManage(bt.dataset.mgr2); });
+  document.querySelectorAll("[data-mgr]").forEach(r=>r.onclick=()=>{ if(bizState(r.dataset.mgr).n>0) bizManage(r.dataset.mgr); });
 }
-function bizIncome(){ let s=0; for(const k in S.biz){ const b=BIZ.find(x=>x[0]===k); if(b) s+=b[4]*S.biz[k]; } return s; }
+function bizManage(k){ const b=BIZ.find(x=>x[0]===k), st=bizState(k), cost=bizCost(b,st), empCost=Math.round(b[3]*0.4*Math.pow(1.3,st.emp));
+  openSheet(`<h3>${b[1]} ${b[2]}</h3>
+   <div class="row" style="border:none;padding:2px"><div class="grow"><div class="t">Revenu actuel</div><div class="d">×${st.n} unité(s) · ${st.emp} employé(s)</div></div><div class="price up money">${fmt(bizUnit(b,st))}/s</div></div>
+   <button class="b ${S.bal<cost?'':'bgr'}" id="bbuy" style="width:100%;margin-top:8px" ${S.bal<cost?'disabled':''}>🏗️ Construire un(e) de plus · ${fmtMd(cost)}</button>
+   <div class="hint" style="margin-top:14px">💲 Prix de vente : <b>${Math.round(st.pm*100)}%</b> — ${st.pm>1.2?'cher 💸, moins de clients':st.pm<0.85?'bas 🏷️, plein de clients':'équilibré ✅'}</div>
+   <div class="qty"><button id="pdn" ${st.pm<=0.5?'disabled':''}>➖ Baisser le prix</button><button id="pup" ${st.pm>=2?'disabled':''}>➕ Augmenter le prix</button></div>
+   <button class="b bg" id="bemp" style="width:100%;margin-top:6px" ${S.bal<empCost?'disabled':''}>🧑‍💼 Recruter un employé (+12% revenu) · ${fmtMd(empCost)}</button>
+   <button class="b bg" id="bx" style="width:100%;margin-top:8px">Fermer</button>`,()=>{
+     $("bbuy").onclick=()=>{ const c=bizCost(b,st); if(S.bal<c) return; S.bal-=c; st.n++; save(); bizManage(k); updBal(); toast("🏗️ +1 "+b[2]); };
+     $("pup").onclick=()=>{ st.pm=Math.min(2,Math.round((st.pm+0.1)*10)/10); save(); bizManage(k); };
+     $("pdn").onclick=()=>{ st.pm=Math.max(0.5,Math.round((st.pm-0.1)*10)/10); save(); bizManage(k); };
+     $("bemp").onclick=()=>{ if(S.bal<empCost) return; S.bal-=empCost; st.emp++; save(); bizManage(k); updBal(); toast("🧑‍💼 Employé recruté"); };
+     $("bx").onclick=()=>{ closeSheet(); viewBiz(); }; }); }
 
 function viewInvest(){ let h=`<div class="wrap"><h1>Bourse</h1><p class="hint">Achète des actions quand c'est bas, revends quand ça monte. Les cours bougent en continu.</p><div class="card" style="margin-top:12px;padding:6px 14px">`;
   STK.forEach(st=>{ const p=stPrice(st), pp=st._pp||p, chg=((p/pp-1)*100), own=S.stocks[st[0]]||0; h+=`<div class="row" data-stk="${st[0]}" style="cursor:pointer"><div class="ic" style="background:${st[2]};color:#fff;font-weight:800;font-size:15px">${st[1][0]}</div><div class="grow"><div class="t">${st[1]}</div><div class="d">${own?`tu as ${own} · `:''}Disponible</div></div><div><div class="price money">${fmt(p)}</div><div class="chg ${chg>=0?'up':'dn'}">${chg>=0?'+':''}${chg.toFixed(2)} %</div></div></div>`; });
@@ -274,9 +301,11 @@ function viewArticles(){
     return; }
   let h=`<div class="wrap"><h1>Articles</h1><p class="hint" style="margin-bottom:12px">Dépense ta fortune en voitures, jets, yachts et résidences de luxe. Chaque bien boost tes gains et ton classement.</p><div class="catgrid">`;
   CATS.forEach(c=>{ const rep=ARTS.find(a=>a[1]===c[0]), owned=ARTS.filter(a=>a[1]===c[0]&&S.arts[a[0]]).length, tot=ARTS.filter(a=>a[1]===c[0]).length; h+=`<div class="catcard" data-cat="${c[0]}"><div class="catimg">${DRAW[rep[3]](rep[4],rep[5])}</div><div class="catname">${c[1]}</div><div class="catsub">${owned}/${tot} possédé${owned>1?'s':''}</div></div>`; });
-  h+=`</div><h2>Collections</h2><div class="tiles">`;
-  COLL.forEach(c=>{ h+=`<div class="tile"><div class="big">${c[0]}</div><div class="tn">${c[1]}</div><div class="ts">0 sur ${c[2]}</div></div>`; });
-  h+=`</div></div>`; $("main").innerHTML=h;
+  h+=`</div><h2>🏆 Ma collection</h2>`;
+  const anyOwned=ARTS.some(a=>S.arts[a[0]]);
+  if(!anyOwned){ h+=`<p class="hint">Tu n'as encore rien. Achète des voitures, jets, yachts ou résidences : ils s'ajoutent ici dans ta collection ! 🚗🛥️✈️🏛️</p>`; }
+  else { CATS.forEach(c=>{ const owned=ARTS.filter(a=>a[1]===c[0]&&S.arts[a[0]]); if(!owned.length) return; h+=`<div style="font-weight:800;color:var(--ink);margin:12px 2px 6px">${c[1]} <span class="d" style="font-weight:600">(${owned.length})</span></div><div class="shopgrid">`+owned.map(a=>`<div class="shop"><div class="shimg">${DRAW[a[3]](a[4],a[5])}</div><div class="shname">${a[2]}</div><div class="shsub up">+${a[7]}%/clic</div></div>`).join("")+`</div>`; }); }
+  h+=`</div>`; $("main").innerHTML=h;
   document.querySelectorAll("[data-cat]").forEach(c=>c.onclick=()=>{ artCat=c.dataset.cat; viewArticles(); $("main").scrollTop=0; });
 }
 function recalcMult(){ let m=1; ARTS.forEach(a=>{ if(S.arts[a[0]]) m+=a[7]/100; }); S.mult=m; }
@@ -325,7 +354,7 @@ let tt; function toast(m){ const t=$("toast"); t.textContent=m; t.classList.add(
 function updBal(){ const b=document.querySelector(".bal"); if(b)b.textContent=fmt(S.bal); }
 
 /* ---------- loop ---------- */
-function tick(){ const inc=bizIncome(); if(inc>0){ S.bal+=inc; if(page==="gains") updBal(); } stStep(); if(page==="invest") viewInvest(); save(); }
+function tick(){ let inc=bizIncome(); if(S.auto||S.lvl>=LVLMAX) inc+=S.perClick*S.mult*AUTOCPS; if(inc>0){ S.bal+=inc; if(page==="gains") updBal(); } stStep(); if(page==="invest") viewInvest(); save(); }
 
 /* ---------- init ---------- */
 load(); recalcMult(); buildNav(); render(); setInterval(tick,1000);
