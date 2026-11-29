@@ -146,9 +146,9 @@ function picOf(id){const b=byId(id);return drawBR(b[3],b[4],b[5]);}
 /* ---------- eggs ---------- */
 // id, emoji, nom, prix, poids par rareté
 const EGGS=[
- ["basic","🥚","Œuf basique",100,{C:.62,R:.26,E:.09,L:.028,S:.002}],
- ["gold","🥇","Œuf doré",6000,{C:.30,R:.40,E:.20,L:.085,S:.015}],
- ["void","🌌","Œuf du Vide",400000,{C:0,R:.18,E:.42,L:.30,S:.10}]
+ ["basic","🥚","Œuf basique",750,{C:.62,R:.26,E:.09,L:.028,S:.002}],
+ ["gold","🥇","Œuf doré",60000,{C:.30,R:.40,E:.20,L:.085,S:.015}],
+ ["void","🌌","Œuf du Vide",5e6,{C:0,R:.18,E:.42,L:.30,S:.10}]
 ];
 function rollRarity(weights){
  const w=Object.assign({},weights), lk=1+S.luck*0.12;
@@ -181,7 +181,7 @@ function revealBR(b){
 function mult(){return 1+S.rb*0.3;}
 function perSec(){let s=0;for(const id in S.own){const b=byId(id);if(b)s+=b[6]*S.own[id];}return s*mult();}
 function clickVal(){return S.click*mult();}
-function upCost(){return Math.floor(15*Math.pow(1.8,S.clvl||0));}
+function upCost(){return Math.floor(100*Math.pow(2.2,S.clvl||0));}
 function rbReq(){return 1e6*Math.pow(12,S.rb);}
 
 /* ---------- views ---------- */
@@ -238,17 +238,30 @@ function buildNav(){const items=[["tap","🖐️","Taper"],["eggs","🥚","Œufs
  document.querySelectorAll("#nav button").forEach(b=>b.onclick=()=>{page=b.dataset.p;render();$("main").scrollTop=0;});}
 
 /* ---------- admin / reset ---------- */
+function giveRar(r){const pool=BR.filter(b=>b[2]===r);const g=pool[Math.floor(Math.random()*pool.length)];if(g){S.own[g[0]]=(S.own[g[0]]||0)+1;S.seen[g[0]]=1;if(!S.best||BR.findIndex(b=>b[0]===g[0])>BR.findIndex(b=>b[0]===S.best))S.best=g[0];save();toast(g[1]+" ("+RAR[r][0]+") donné !");}}
 $("gear").onclick=()=>{openSheet(`<h3>⚙️ Panel admin</h3>
- <div class="hint">Triche comme tu veux.</div>
- <div class="qty">${[1e4,1e6,1e9,1e12].map(a=>`<button data-give="${a}">+${fmt(a)} 🪙</button>`).join("")}</div>
- <div class="qty"><button data-all="1">🐾 Débloquer tous les brainrots</button></div>
- <div class="qty"><button data-luck="1">🍀 +5 chance</button><button data-rb="1">🌀 +1 renaissance</button></div>
- <button class="btn" style="width:100%;background:#ef4444;margin-top:8px" id="adreset">🗑️ Réinitialiser</button>
+ <div class="hint">Argent</div>
+ <div class="qty">${[1e4,1e6,1e9,1e12,1e15].map(a=>`<button data-give="${a}">+${fmt(a)}</button>`).join("")}</div>
+ <div class="hint">Puissance de tap</div>
+ <div class="qty"><button data-tx="2">×2</button><button data-tx="10">×10</button><button data-tx="100">×100</button><button data-tset="1000000">= 1M</button></div>
+ <div class="hint">Donner un brainrot</div>
+ <div class="qty"><button data-gr="C">Commun</button><button data-gr="R">Rare</button><button data-gr="E">Épique</button><button data-gr="L">Légendaire</button><button data-gr="S" style="background:#ef4444;color:#fff">Secret</button></div>
+ <div class="qty"><button data-all="1">🐾 Débloquer TOUS les brainrots</button></div>
+ <div class="hint">Œufs</div>
+ <div class="qty"><button data-open="basic:25">Ouvrir 25 basiques</button><button data-open="gold:25">25 dorés</button><button data-open="void:10">10 du Vide</button></div>
+ <div class="hint">Chance & renaissance</div>
+ <div class="qty"><button data-luck="5">🍀 +5</button><button data-luckmax="1">🍀 Max</button><button data-rb="1">🌀 +1</button><button data-rb="10">🌀 +10</button></div>
+ <button class="btn" style="width:100%;background:#ef4444;margin-top:10px" id="adreset">🗑️ Réinitialiser le jeu</button>
  <button class="btn g" style="width:100%;margin-top:8px" id="adclose">Fermer</button>`,()=>{
   document.querySelectorAll("[data-give]").forEach(b=>b.onclick=()=>{S.coins+=+b.dataset.give;save();render();toast("+"+fmt(+b.dataset.give)+" 🪙");});
+  document.querySelectorAll("[data-tx]").forEach(b=>b.onclick=()=>{S.click*=+b.dataset.tx;S.clvl=(S.clvl||0)+1;save();render();toast("Tap ×"+b.dataset.tx);});
+  document.querySelectorAll("[data-tset]").forEach(b=>b.onclick=()=>{S.click=+b.dataset.tset;save();render();toast("Tap = "+fmt(+b.dataset.tset));});
+  document.querySelectorAll("[data-gr]").forEach(b=>b.onclick=()=>{giveRar(b.dataset.gr);});
   document.querySelector("[data-all]").onclick=()=>{BR.forEach(b=>{S.own[b[0]]=(S.own[b[0]]||0)+1;S.seen[b[0]]=1;});S.best=BR[BR.length-1][0];save();toast("Tous débloqués !");};
-  document.querySelector("[data-luck]").onclick=()=>{S.luck+=5;save();toast("🍀 +5");};
-  document.querySelector("[data-rb]").onclick=()=>{S.rb++;save();toast("🌀 +1");};
+  document.querySelectorAll("[data-open]").forEach(b=>b.onclick=()=>{const[e,n]=b.dataset.open.split(":");for(let i=0;i<+n;i++)openEgg(e,true);save();toast(n+" "+e+" ouverts !");});
+  document.querySelectorAll("[data-luck]").forEach(b=>b.onclick=()=>{S.luck+=+b.dataset.luck;save();toast("🍀 +"+b.dataset.luck);});
+  document.querySelector("[data-luckmax]").onclick=()=>{S.luck=99;save();toast("🍀 Max");};
+  document.querySelectorAll("[data-rb]").forEach(b=>b.onclick=()=>{S.rb+=+b.dataset.rb;save();render();toast("🌀 +"+b.dataset.rb);});
   $("adreset").onclick=()=>{if(confirm("Tout réinitialiser ?")){localStorage.removeItem(SAVE);location.reload();}};
   $("adclose").onclick=closeSheet;});};
 $("reset").onclick=()=>{if(confirm("⚠️ Reset data : pièces, brainrots et progression seront effacés. Continuer ?")){localStorage.removeItem(SAVE);location.reload();}};
