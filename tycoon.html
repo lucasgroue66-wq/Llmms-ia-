@@ -94,6 +94,7 @@ nav button.on .nd{background:var(--blue);color:#fff;border-radius:50%}
 
 /* ---- admin + modal ---- */
 #gear{position:absolute;top:10px;right:12px;z-index:30;width:34px;height:34px;border-radius:50%;background:#ffffffcc;backdrop-filter:blur(6px);display:grid;place-items:center;font-size:17px;cursor:pointer;box-shadow:0 2px 8px #0002}
+#reset{position:absolute;top:10px;left:12px;z-index:30;height:34px;padding:0 12px;border-radius:999px;background:#e5484dcc;backdrop-filter:blur(6px);color:#fff;display:flex;align-items:center;gap:5px;font-size:12px;font-weight:800;cursor:pointer;box-shadow:0 2px 8px #0002}
 .overlay{position:absolute;inset:0;background:#0009;z-index:40;display:flex;align-items:center;justify-content:center;padding:20px}
 .sheet{background:#fff;border-radius:20px;padding:18px;width:100%;max-width:360px;max-height:80%;overflow:auto}
 .sheet h3{font-size:18px;color:var(--ink);margin-bottom:4px}
@@ -122,6 +123,7 @@ nav button.on .nd{background:var(--blue);color:#fff;border-radius:50%}
 </head>
 <body>
 <div id="app">
+  <div id="reset">🔄 Reset data</div>
   <div id="gear">⚙️</div>
   <div id="main"></div>
   <nav id="nav"></nav>
@@ -338,14 +340,16 @@ $("gear").onclick=()=>{ openSheet(`<h3>⚙️ Panel admin</h3><p class="hint">Tr
   <div class="hint" style="margin-top:8px">Ajouter de l'argent :</div><div class="qty">${[1e3,1e5,1e7,1e9,1e12].map(a=>`<button data-give="${a}">+${fmtMd(a).replace('$ ','')}</button>`).join("")}</div>
   <div class="hint">Par clic :</div><div class="qty"><button data-pc="x2">×2</button><button data-pc="x10">×10</button><button data-pc="100">= 100</button><button data-pc="1e6">= 1 M</button></div>
   <div class="qty"><button data-lvl="5">+5 niveaux</button><button data-all="biz">1 de chaque entreprise</button></div>
-  <button class="b" style="width:100%;background:var(--red);margin-top:8px" id="reset">🗑️ Réinitialiser le jeu</button>
+  <button class="b" style="width:100%;background:var(--red);margin-top:8px" id="admreset">🗑️ Réinitialiser le jeu</button>
   <button class="b bg" style="width:100%;margin-top:8px" id="close">Fermer</button>`,()=>{
     document.querySelectorAll("[data-give]").forEach(b=>b.onclick=()=>{ S.bal+=+b.dataset.give; save(); updBal(); toast("+ "+fmtMd(+b.dataset.give)); });
     document.querySelectorAll("[data-pc]").forEach(b=>b.onclick=()=>{ const v=b.dataset.pc; if(v==="x2")S.perClick*=2; else if(v==="x10")S.perClick*=10; else S.perClick=+v; save(); toast("Par clic : "+fmt(S.perClick)); });
     document.querySelector("[data-lvl]").onclick=()=>{ S.lvl+=5; for(let i=0;i<5;i++)S.perClick+=upGain(); save(); toast("+5 niveaux"); };
     document.querySelector("[data-all]").onclick=()=>{ BIZ.forEach(b=>S.biz[b[0]]=(S.biz[b[0]]||0)+1); save(); toast("1 de chaque entreprise"); };
-    $("reset").onclick=()=>{ if(confirm("Tout remettre à zéro ?")){ localStorage.removeItem(SAVE); location.reload(); } };
+    $("admreset").onclick=()=>{ if(confirm("Tout remettre à zéro ?")){ localStorage.removeItem(SAVE); location.reload(); } };
     $("close").onclick=closeSheet; }); };
+
+$("reset").onclick=()=>{ if(confirm("⚠️ Reset data : tout ton argent, tes entreprises, actions et véhicules seront effacés. Continuer ?")){ localStorage.removeItem(SAVE); location.reload(); } };
 
 /* ---------- sheet / toast ---------- */
 function openSheet(html,bind){ closeSheet(); const o=document.createElement("div"); o.className="overlay"; o.id="ov"; o.innerHTML=`<div class="sheet">${html}</div>`; o.onclick=e=>{ if(e.target===o) closeSheet(); }; $("app").appendChild(o); if(bind)bind(); }
