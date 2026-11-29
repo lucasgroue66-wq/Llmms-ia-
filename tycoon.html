@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>CASH TYCOON</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+:root{--bg:#f4f6fa;--card:#e8ecf4;--ink:#141b2e;--mut:#8b94a8;--blue:#2f78ff;--green:#1db46a;--red:#e5484d}
+html,body{height:100%}
+body{background:#0a0e17;display:flex;justify-content:center}
+#app{width:100%;max-width:440px;height:100dvh;background:var(--bg);position:relative;overflow:hidden;display:flex;flex-direction:column}
+#main{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch}
+#main::-webkit-scrollbar{display:none}
+.wrap{padding:16px 16px 100px}
+h1{font-size:30px;font-weight:800;color:var(--ink);margin:6px 2px 14px}
+h2{font-size:17px;font-weight:800;color:var(--ink);margin:20px 2px 10px}
+.hint{color:var(--mut);font-size:13px;line-height:1.45}
+.money{font-variant-numeric:tabular-nums}
+
+/* ---- GAINS (clicker) ---- */
+#clickView{display:flex;flex-direction:column;height:100%}
+.toppad{padding:14px 16px 0}
+.balcard{border-radius:22px;padding:18px 20px 20px;background:linear-gradient(135deg,#232733,#10131b);position:relative;overflow:hidden;box-shadow:0 14px 30px -14px #000a}
+.balcard .sheen{position:absolute;inset:0 0 auto;height:74px;background:
+ repeating-linear-gradient(105deg,#ffffff14 0 2px,transparent 2px 6px),
+ linear-gradient(120deg,#5a5f6e,#2a2d38 55%,#4a4e5a);opacity:.5}
+.balcard .cn{position:absolute;top:14px;left:20px;color:#c9ccd6;font-size:12px;letter-spacing:3px;opacity:.7;font-variant-numeric:tabular-nums}
+.balcard .ex{position:absolute;top:14px;right:20px;color:#c9ccd6;font-size:12px;opacity:.7}
+.balcard .lab{color:#b9bfce;font-size:13px;margin-top:30px}
+.balcard .bal{color:#fff;font-size:34px;font-weight:800;margin-top:2px;line-height:1.1}
+.pcpanel{margin-top:12px;border-radius:18px;padding:14px 16px;background:linear-gradient(135deg,#343d63,#222a47);color:#fff;cursor:pointer;transition:transform .08s;user-select:none}
+.pcpanel:active{transform:scale(.98)}
+.pcpanel .pc{font-size:22px;font-weight:800}
+.pcpanel .pc small{font-size:13px;font-weight:500;color:#c3c9e4}
+.pcpanel .lvrow{display:flex;justify-content:space-between;align-items:center;margin-top:9px;font-size:13px;color:#cfd4ea}
+.pcpanel .up{color:#7ef0ab;font-weight:800}
+.pcpanel .bar{height:5px;border-radius:5px;background:#ffffff22;margin-top:7px;overflow:hidden}
+.pcpanel .bar>i{display:block;height:100%;background:linear-gradient(90deg,#7ef0ab,#3ad67f);border-radius:5px}
+.pcpanel .cost{text-align:right;font-size:13px;color:#fff;font-weight:700;margin-top:5px}
+.pcpanel.locked{opacity:.65}
+.clickzone{flex:1;margin:4px 0 0;background:radial-gradient(70% 55% at 50% 42%,#fff,#eef6ff);border-radius:26px 26px 0 0;display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;overflow:hidden;cursor:pointer;user-select:none}
+.coin{width:66px;height:66px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#7be0a8,#1db46a);display:grid;place-items:center;color:#fff;font-size:30px;font-weight:800;box-shadow:0 10px 24px -8px #1db46a99;position:relative;z-index:2}
+.hand{font-size:40px;margin-top:4px;filter:drop-shadow(0 3px 4px #0003);animation:tap 1.6s ease-in-out infinite}
+@keyframes tap{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+.czcap{position:absolute;bottom:34px;color:#5a6477;font-size:14px;text-align:center;width:80%}
+.float{position:absolute;font-weight:800;color:#1db46a;font-size:20px;pointer-events:none;z-index:5;animation:fl 1s ease-out forwards}
+@keyframes fl{0%{opacity:1;transform:translateY(0) scale(.8)}100%{opacity:0;transform:translateY(-70px) scale(1.15)}}
+.fc{position:absolute;color:#1db46a;z-index:1;pointer-events:none;animation:flc .9s ease-out forwards}
+@keyframes flc{0%{opacity:.9;transform:translateY(0)}100%{opacity:0;transform:translateY(-54px)}}
+
+/* ---- generic rows/cards ---- */
+.card{background:var(--card);border-radius:18px;padding:14px 16px;margin-bottom:12px}
+.row{display:flex;align-items:center;gap:12px;padding:13px 2px;border-bottom:1px solid #00000010}
+.row:last-child{border-bottom:none}
+.ic{width:42px;height:42px;border-radius:12px;background:#fff;display:grid;place-items:center;font-size:22px;flex:none;box-shadow:0 2px 6px #0000000d;overflow:hidden}
+.ic img,.ic svg{width:30px;height:30px}
+.grow{flex:1;min-width:0}
+.t{font-weight:700;color:var(--ink);font-size:15px}
+.d{color:var(--mut);font-size:12.5px;margin-top:1px}
+.price{font-weight:800;color:var(--ink);font-variant-numeric:tabular-nums;text-align:right;font-size:15px}
+.chg{font-size:12px;font-weight:700;margin-top:1px;text-align:right}
+.up{color:var(--green)}.dn{color:var(--red)}
+button.b{border:none;border-radius:12px;padding:9px 14px;font-weight:800;font-size:13px;cursor:pointer;background:var(--blue);color:#fff;flex:none}
+button.b:disabled{opacity:.4}
+button.bg{background:#dfe4ee;color:var(--ink)}
+button.bgr{background:var(--green);color:#fff}
+.seg{display:flex;gap:8px;margin:4px 0 10px;flex-wrap:wrap}
+.seg button{flex:1;border:none;border-radius:999px;padding:11px 8px;background:var(--card);color:var(--ink);font-weight:700;font-size:13px;cursor:pointer}
+.seg button.on{background:var(--ink);color:#fff}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.tile{background:var(--card);border-radius:16px;padding:16px 12px;text-align:center}
+.tile .big{font-size:34px}
+.tile .tn{font-weight:800;color:var(--ink);margin-top:6px;font-size:15px}
+.tile .ts{color:var(--mut);font-size:12px;margin-top:2px}
+.bannerimg{height:120px;border-radius:16px;background-size:cover;background-position:center;display:flex;align-items:flex-end;color:#fff;font-weight:800;font-size:20px;padding:12px;text-shadow:0 2px 6px #0008}
+
+/* ---- Forbes ---- */
+.podium{display:flex;justify-content:center;gap:10px;align-items:flex-end;margin:10px 0 18px}
+.pod{border-radius:16px;padding:10px 12px;text-align:center;color:#fff;font-weight:700}
+.pod .nm{font-size:13px}.pod .vl{font-size:13px;opacity:.95;margin-top:2px}
+.ava{width:52px;height:52px;border-radius:50%;background:#cdd4e2;display:grid;place-items:center;font-size:24px;margin:0 auto 5px}
+.lbrow{display:flex;align-items:center;gap:12px;padding:12px 2px;border-bottom:1px solid #00000010}
+.lbrow .rk{width:26px;font-weight:800;color:var(--mut)}
+.lbrow.me{background:linear-gradient(90deg,#2f78ff22,transparent);border-radius:12px;padding:12px 10px}
+
+/* ---- bottom nav ---- */
+nav{display:flex;background:#fff;border-top:1px solid #00000010;padding:8px 4px calc(8px + env(safe-area-inset-bottom))}
+nav button{flex:1;background:none;border:none;display:flex;flex-direction:column;align-items:center;gap:3px;color:var(--mut);font-size:11px;font-weight:600;cursor:pointer}
+nav button svg{width:26px;height:26px;stroke:currentColor;fill:none;stroke-width:2}
+nav button.on{color:var(--blue)}
+nav button.on .nd{background:var(--blue);color:#fff;border-radius:50%}
+.nd{width:34px;height:34px;display:grid;place-items:center}
+
+/* ---- admin + modal ---- */
+#gear{position:absolute;top:10px;right:12px;z-index:30;width:34px;height:34px;border-radius:50%;background:#ffffffcc;backdrop-filter:blur(6px);display:grid;place-items:center;font-size:17px;cursor:pointer;box-shadow:0 2px 8px #0002}
+.overlay{position:absolute;inset:0;background:#0009;z-index:40;display:flex;align-items:center;justify-content:center;padding:20px}
+.sheet{background:#fff;border-radius:20px;padding:18px;width:100%;max-width:360px;max-height:80%;overflow:auto}
+.sheet h3{font-size:18px;color:var(--ink);margin-bottom:4px}
+.qty{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.qty button{flex:1;min-width:30%;border:none;border-radius:12px;padding:11px 8px;background:var(--card);color:var(--ink);font-weight:700;cursor:pointer;font-size:13px}
+.toast{position:absolute;bottom:90px;left:50%;transform:translateX(-50%);background:#141b2e;color:#fff;padding:10px 16px;border-radius:999px;font-weight:700;font-size:13px;z-index:50;opacity:0;transition:opacity .2s;white-space:nowrap;box-shadow:0 8px 20px -6px #0007}
+.toast.on{opacity:1}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="gear">⚙️</div>
+  <div id="main"></div>
+  <nav id="nav"></nav>
+  <div id="toast" class="toast"></div>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+const S={ bal:50, perClick:1, lvl:1, biz:{}, stocks:{}, arts:{}, mult:1 };
+const SAVE="cashtycoon_llmms1";
+function load(){ try{ const d=JSON.parse(localStorage.getItem(SAVE)); if(d) Object.assign(S,d); }catch(e){} if(!S.biz)S.biz={}; if(!S.stocks)S.stocks={}; if(!S.arts)S.arts={}; }
+function save(){ try{ localStorage.setItem(SAVE,JSON.stringify(S)); }catch(e){} }
+
+/* ---------- format ---------- */
+function fmt(n){ if(n<0)n=0; const neg=n<0; n=Math.floor(Math.abs(n)*100)/100; let s; if(n>=1e12){ s=(n/1e12).toLocaleString('fr-FR',{maximumFractionDigits:2})+' Bn'; } else { s=n.toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2}); } return '$ '+(neg?'-':'')+s; }
+function fmtMd(n){ if(n>=1e9) return '$ '+(n/1e9).toLocaleString('fr-FR',{maximumFractionDigits:1})+' Md'; if(n>=1e6) return '$ '+(n/1e6).toLocaleString('fr-FR',{maximumFractionDigits:1})+' M'; return fmt(n); }
+
+/* ---------- economy helpers ---------- */
+const upCost=()=>Math.round(20*Math.pow(1.72,S.lvl-1));
+const upGain=()=>Math.max(1,S.perClick*0.6);
+function netWorth(){ let w=S.bal; for(const k in S.biz){ const b=BIZ.find(x=>x[0]===k); if(b) w+=b[2]*S.biz[k]*6; } for(const k in S.stocks){ const st=STK.find(x=>x[0]===k); if(st) w+=(S.stocks[k]||0)*(st._p||st[2]); } ARTS.forEach(a=>{ if(S.arts[a[0]]) w+=a[2]; }); return w; }
+
+/* ---------- data ---------- */
+const BIZ=[
+ ["ft","🍟","Stand de frites",120,0.6],
+ ["cf","☕","Café du coin",900,4],
+ ["bl","🥖","Boulangerie",5200,20],
+ ["sh","🛒","Supérette",28000,95],
+ ["rs","🍽️","Restaurant chic",150000,460],
+ ["ht","🏨","Hôtel 5★",820000,2300],
+ ["fc","🏭","Usine",4.5e6,11000],
+ ["tk","🛢️","Compagnie pétrole",26e6,58000],
+ ["tc","🏢","Tour de bureaux",150e6,320000],
+ ["sp","🚀","Programme spatial",1.1e9,2.2e6]
+];
+const STK=[
+ ["re","Renolt","#8a8f99",39.43],["he","Hendaji","#1b4da1",185.71],["to","Toyoda","#d81e2c",17.35],
+ ["mb","Marcedes-Benc","#101418",93.58],["dm","DMW","#0a66c2",95.46],["fo","Fort","#1f4e9c",16.88],
+ ["vw","Volgswagon","#111",216.99],["ap","Pomme"," #555",402.10],["nv","Nvedia","#76b900",88.40]
+];
+const ARTS=[
+ ["gar","🚗","Salle d'expo voitures","Garage",450000,0.15],
+ ["han","✈️","Magasin d'aéronefs","Hangar",6.5e6,0.25],
+ ["por","🛥️","Magasin de yachts","Port",22e6,0.4],
+ ["res","🏛️","Manoir de campagne","Résidence",95e6,0.8]
+];
+const COLL=[["🪙","Pièces",20],["🎨","Peintures",25],["💎","Objets uniques",5],["🚘","Voitures rétro",20],["👑","Bijoux",20],["📮","Timbres",15],["🏅","Insignes",5]];
+const FORBES=[
+ ["Elliot Misk","Technologie et automobile",433.9e9,"🧑‍🚀"],
+ ["Jason Bellows","Technologie",239.4e9,"🧔"],
+ ["Mark Zedeker","Commerce électronique",217.7e9,"👨"],
+ ["Liam Ellirman","Technologie",204.6e9,"👨‍💼"],
+ ["Bennet Arno","Mode et vente au détail",181.3e9,"🕴️"],
+ ["Lenny Pace","Technologie",161.4e9,"👨‍🦲"],
+ ["Sergey Brinley","Technologie",154.0e9,"🧑"],
+ ["Waron Baffett","Finance",120.5e9,"👴"],
+ ["Carlos Slam","Télécoms",92.8e9,"🧓"],
+ ["Mukesh Amberi","Industrie",88.1e9,"🧔‍♂️"]
+];
+
+/* ---------- stocks price ---------- */
+function stPrice(st){ if(st._p==null) st._p=st[3]; return st._p; }
+function stStep(){ STK.forEach(st=>{ stPrice(st); let mv=1+(-.002+0.03*(Math.random()*2-1)); if(Math.random()<.02) mv*=(0.8+Math.random()*0.7); st._pp=st._p; st._p=Math.max(st[3]*0.1,st._p*mv); }); }
+
+/* ---------- views ---------- */
+let page="gains";
+function render(){ document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("on",b.dataset.p===page));
+  if(page==="gains") viewGains(); else if(page==="biz") viewBiz(); else if(page==="invest") viewInvest(); else if(page==="articles") viewArticles(); else viewProfil(); }
+
+function viewGains(){
+  const up=upCost(), can=S.bal>=up, prog=Math.min(100,(S.bal/up)*100);
+  $("main").innerHTML=`<div id="clickView"><div class="toppad">
+    <div class="balcard"><div class="sheen"></div><div class="cn">•  7439</div><div class="ex">05/28</div>
+      <div class="lab">Solde :</div><div class="bal money">${fmt(S.bal)}</div></div>
+    <div class="pcpanel ${can?'':'locked'}" id="pcp">
+      <div class="pc money">${fmt(S.perClick*S.mult)} <small>par clic</small></div>
+      <div class="lvrow"><span><b>${S.lvl}</b> niveau</span><span class="up">▲ ${fmt(upGain()*S.mult)} par clic</span></div>
+      <div class="bar"><i style="width:${prog}%"></i></div>
+      <div class="cost money">${fmt(up)}</div></div>
+    </div>
+    <div class="clickzone" id="cz">
+      <div class="coin">$</div><div class="hand">👆</div>
+      <div class="czcap">Cliquez dans cette zone pour gagner de l'argent</div>
+    </div></div>`;
+  $("cz").onclick=e=>doClick(e);
+  $("pcp").onclick=buyUpgrade;
+}
+function doClick(e){ const g=S.perClick*S.mult; S.bal+=g; save();
+  // update numbers live without full re-render
+  const bal=document.querySelector(".bal"); if(bal) bal.textContent=fmt(S.bal);
+  const up=upCost(); const panel=$("pcp"); if(panel){ panel.classList.toggle("locked",S.bal<up); const bar=panel.querySelector(".bar>i"); if(bar) bar.style.width=Math.min(100,(S.bal/up)*100)+"%"; }
+  const cz=$("cz"); if(cz){ const r=cz.getBoundingClientRect(); const x=(e&&e.clientX!=null?e.clientX-r.left:r.width/2); const y=(e&&e.clientY!=null?e.clientY-r.top:r.height/2); const f=document.createElement("div"); f.className="float"; f.textContent="+"+fmt(g).replace("$ ","$"); f.style.left=(x-10)+"px"; f.style.top=(y-14)+"px"; cz.appendChild(f); setTimeout(()=>f.remove(),1000); } }
+function buyUpgrade(){ const c=upCost(); if(S.bal<c) return toast("Pas assez d'argent"); S.bal-=c; S.perClick+=upGain(); S.lvl++; save(); viewGains(); toast("⬆️ Amélioration niveau "+S.lvl); }
+
+function viewBiz(){ let h=`<div class="wrap"><h1>Entreprise</h1><p class="hint">Achète des entreprises : elles te rapportent de l'argent <b>automatiquement</b>, même sans cliquer.</p><div class="card" style="margin-top:12px">`;
+  h+=`<div class="row"><div class="grow"><div class="t">Revenu passif</div><div class="d">généré chaque seconde</div></div><div class="price up money">${fmt(bizIncome())}/s</div></div></div>`;
+  BIZ.forEach(b=>{ const n=S.biz[b[0]]||0, cost=Math.round(b[3]*Math.pow(1.15,n)); h+=`<div class="card" style="padding:12px 14px"><div class="row" style="border:none;padding:4px 2px"><div class="ic">${b[1]}</div><div class="grow"><div class="t">${b[2]} ${n?`<span class="d">×${n}</span>`:''}</div><div class="d">+${fmt(b[4]*(n||1))}/s ${n?'':'· pas encore acheté'}</div></div><button class="b ${S.bal<cost?'':'bgr'}" data-biz="${b[0]}" ${S.bal<cost?'disabled':''}>${fmt(cost)}</button></div></div>`; });
+  h+=`</div>`; $("main").innerHTML=h;
+  document.querySelectorAll("[data-biz]").forEach(bt=>bt.onclick=()=>{ const b=BIZ.find(x=>x[0]===bt.dataset.biz), n=S.biz[b[0]]||0, cost=Math.round(b[3]*Math.pow(1.15,n)); if(S.bal<cost) return; S.bal-=cost; S.biz[b[0]]=n+1; save(); viewBiz(); toast(b[2]+" acheté !"); });
+}
+function bizIncome(){ let s=0; for(const k in S.biz){ const b=BIZ.find(x=>x[0]===k); if(b) s+=b[4]*S.biz[k]; } return s; }
+
+function viewInvest(){ let h=`<div class="wrap"><h1>Bourse</h1><p class="hint">Achète des actions quand c'est bas, revends quand ça monte. Les cours bougent en continu.</p><div class="card" style="margin-top:12px;padding:6px 14px">`;
+  STK.forEach(st=>{ const p=stPrice(st), pp=st._pp||p, chg=((p/pp-1)*100), own=S.stocks[st[0]]||0; h+=`<div class="row" data-stk="${st[0]}" style="cursor:pointer"><div class="ic" style="background:${st[2]};color:#fff;font-weight:800;font-size:15px">${st[1][0]}</div><div class="grow"><div class="t">${st[1]}</div><div class="d">${own?`tu as ${own} · `:''}Disponible</div></div><div><div class="price money">${fmt(p)}</div><div class="chg ${chg>=0?'up':'dn'}">${chg>=0?'+':''}${chg.toFixed(2)} %</div></div></div>`; });
+  h+=`</div></div>`; $("main").innerHTML=h;
+  document.querySelectorAll("[data-stk]").forEach(r=>r.onclick=()=>stkTrade(r.dataset.stk));
+}
+function stkTrade(id){ const st=STK.find(x=>x[0]===id), p=stPrice(st), own=S.stocks[id]||0;
+  openSheet(`<h3>${st[1]}</h3><p class="hint">Cours : <b>${fmt(p)}</b> · tu détiens <b>${own}</b> action(s) (valeur ${fmt(own*p)})</p>
+   <div class="hint" style="margin-top:10px">Acheter :</div><div class="qty">${[1,10,100].map(n=>`<button data-sb="${n}" ${S.bal<p*n?'disabled':''}>${n} · ${fmt(p*n)}</button>`).join("")}<button data-sb="max" ${S.bal<p?'disabled':''}>Max</button></div>
+   <div class="hint">Revendre :</div><div class="qty">${[25,50,100].map(pc=>`<button data-ss="${pc}" ${own<=0?'disabled':''}>${pc}%</button>`).join("")}</div>
+   <button class="b bg" id="shx" style="width:100%;margin-top:8px">Fermer</button>`,()=>{
+     document.querySelectorAll("[data-sb]").forEach(b=>b.onclick=()=>{ const n=b.dataset.sb==="max"?Math.floor(S.bal/p):+b.dataset.sb; if(n<1||S.bal<p*n) return; S.bal-=p*n; S.stocks[id]=(S.stocks[id]||0)+n; save(); stkTrade(id); updBal(); });
+     document.querySelectorAll("[data-ss]").forEach(b=>b.onclick=()=>{ const o=S.stocks[id]||0, n=Math.round(o*(+b.dataset.ss/100)); if(n<=0) return; S.bal+=p*n; S.stocks[id]=o-n; if(S.stocks[id]<=0) delete S.stocks[id]; save(); stkTrade(id); updBal(); });
+     $("shx").onclick=closeSheet; });
+}
+
+function viewArticles(){ let h=`<div class="wrap"><h1>Articles</h1><div class="tiles" style="margin-bottom:12px">`;
+  ARTS.slice(0,3).forEach(a=>{ const owned=S.arts[a[0]]; h+=`<div class="bannerimg" style="background:linear-gradient(135deg,#3a4254,#1c2130)">${a[3]}</div>`; });
+  h+=`</div><div class="card" style="padding:6px 14px">`;
+  ARTS.forEach(a=>{ const owned=S.arts[a[0]]; h+=`<div class="row"><div class="ic">${a[1]}</div><div class="grow"><div class="t">${a[3]}</div><div class="d">${a[2]} · +${Math.round(a[5]*100)}% par clic</div></div>${owned?'<span class="chg up">✓ Possédé</span>':`<button class="b ${S.bal<a[4]?'':'bgr'}" data-art="${a[0]}" ${S.bal<a[4]?'disabled':''}>${fmtMd(a[4])}</button>`}</div>`; });
+  h+=`</div><h2>Collections</h2><div class="tiles">`;
+  COLL.forEach(c=>{ h+=`<div class="tile"><div class="big">${c[0]}</div><div class="tn">${c[1]}</div><div class="ts">0 sur ${c[2]}</div></div>`; });
+  h+=`</div></div>`; $("main").innerHTML=h;
+  document.querySelectorAll("[data-art]").forEach(bt=>bt.onclick=()=>{ const a=ARTS.find(x=>x[0]===bt.dataset.art); if(S.bal<a[4]) return; S.bal-=a[4]; S.arts[a[0]]=1; recalcMult(); save(); viewArticles(); toast(a[3]+" acheté ! +"+Math.round(a[5]*100)+"% par clic"); });
+}
+function recalcMult(){ let m=1; ARTS.forEach(a=>{ if(S.arts[a[0]]) m+=a[5]; }); S.mult=m; }
+
+function viewProfil(){ const me=netWorth(); const list=FORBES.map(f=>({n:f[0],s:f[1],w:f[2],a:f[3],me:false})); list.push({n:"Toi",s:"Empire personnel",w:me,a:"👑",me:true}); list.sort((a,b)=>b.w-a.w); const rk=list.findIndex(x=>x.me)+1; const top=list.slice(0,3);
+  let h=`<div class="wrap"><h1>Forbs</h1><div class="podium">`;
+  const order=[1,0,2];
+  order.forEach(i=>{ const f=top[i]; if(!f) return; const col=i===0?'#caa94a':i===1?'#9aa0ac':'#8a6a4a'; h+=`<div class="pod" style="background:${col};${i===0?'padding-bottom:22px':''}"><div class="ava">${f.a}</div><div class="nm">${esc(f.n)}</div><div class="vl">${i+1}${i===0?'er':'ème'} · ${fmtMd(f.w)}</div></div>`; });
+  h+=`</div><div class="card" style="padding:4px 14px">`;
+  list.forEach((f,i)=>{ h+=`<div class="lbrow ${f.me?'me':''}"><div class="rk">${i+1}</div><div class="ic" style="background:#dce2ee">${f.a}</div><div class="grow"><div class="t">${esc(f.n)}${f.me?' 👑':''}</div><div class="d">${esc(f.s)}</div></div><div class="price money">${fmtMd(f.w)}</div></div>`; });
+  h+=`</div><p class="hint" style="text-align:center;margin-top:14px">Tu es <b>${rk}e</b> au classement mondial. Continue à cliquer et investir pour grimper ! 🚀</p></div>`;
+  $("main").innerHTML=h;
+}
+function esc(s){ return String(s).replace(/[<>&]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;'}[c])); }
+
+/* ---------- nav ---------- */
+const ICONS={
+ invest:'<svg viewBox="0 0 24 24"><path d="M4 20V10M9 20V4M14 20v-7M19 20V8"/></svg>',
+ biz:'<svg viewBox="0 0 24 24"><rect x="4" y="8" width="7" height="12"/><rect x="13" y="4" width="7" height="16"/></svg>',
+ gains:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M9.5 9.5a2.5 2 0 0 1 5 0c0 2.5-5 1.5-5 4a2.5 2 0 0 0 5 .5"/></svg>',
+ articles:'<svg viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7"/><rect x="13" y="4" width="7" height="7"/><rect x="4" y="13" width="7" height="7"/><rect x="13" y="13" width="7" height="7"/></svg>',
+ profil:'<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>'};
+function buildNav(){ const items=[["invest","Investissement"],["biz","Entreprise"],["gains","Gains"],["articles","Articles"],["profil","Profil"]];
+  $("nav").innerHTML=items.map(it=>`<button data-p="${it[0]}"><span class="nd">${ICONS[it[0]]}</span>${it[1]}</button>`).join("");
+  document.querySelectorAll("#nav button").forEach(b=>b.onclick=()=>{ page=b.dataset.p; render(); $("main").scrollTop=0; });
+}
+
+/* ---------- admin ---------- */
+$("gear").onclick=()=>{ openSheet(`<h3>⚙️ Panel admin</h3><p class="hint">Triche comme tu veux 😏</p>
+  <div class="hint" style="margin-top:8px">Ajouter de l'argent :</div><div class="qty">${[1e3,1e5,1e7,1e9,1e12].map(a=>`<button data-give="${a}">+${fmtMd(a).replace('$ ','')}</button>`).join("")}</div>
+  <div class="hint">Par clic :</div><div class="qty"><button data-pc="x2">×2</button><button data-pc="x10">×10</button><button data-pc="100">= 100</button><button data-pc="1e6">= 1 M</button></div>
+  <div class="qty"><button data-lvl="5">+5 niveaux</button><button data-all="biz">1 de chaque entreprise</button></div>
+  <button class="b" style="width:100%;background:var(--red);margin-top:8px" id="reset">🗑️ Réinitialiser le jeu</button>
+  <button class="b bg" style="width:100%;margin-top:8px" id="close">Fermer</button>`,()=>{
+    document.querySelectorAll("[data-give]").forEach(b=>b.onclick=()=>{ S.bal+=+b.dataset.give; save(); updBal(); toast("+ "+fmtMd(+b.dataset.give)); });
+    document.querySelectorAll("[data-pc]").forEach(b=>b.onclick=()=>{ const v=b.dataset.pc; if(v==="x2")S.perClick*=2; else if(v==="x10")S.perClick*=10; else S.perClick=+v; save(); toast("Par clic : "+fmt(S.perClick)); });
+    document.querySelector("[data-lvl]").onclick=()=>{ S.lvl+=5; for(let i=0;i<5;i++)S.perClick+=upGain(); save(); toast("+5 niveaux"); };
+    document.querySelector("[data-all]").onclick=()=>{ BIZ.forEach(b=>S.biz[b[0]]=(S.biz[b[0]]||0)+1); save(); toast("1 de chaque entreprise"); };
+    $("reset").onclick=()=>{ if(confirm("Tout remettre à zéro ?")){ localStorage.removeItem(SAVE); location.reload(); } };
+    $("close").onclick=closeSheet; }); };
+
+/* ---------- sheet / toast ---------- */
+function openSheet(html,bind){ closeSheet(); const o=document.createElement("div"); o.className="overlay"; o.id="ov"; o.innerHTML=`<div class="sheet">${html}</div>`; o.onclick=e=>{ if(e.target===o) closeSheet(); }; $("app").appendChild(o); if(bind)bind(); }
+function closeSheet(){ const o=$("ov"); if(o)o.remove(); }
+let tt; function toast(m){ const t=$("toast"); t.textContent=m; t.classList.add("on"); clearTimeout(tt); tt=setTimeout(()=>t.classList.remove("on"),1600); }
+function updBal(){ const b=document.querySelector(".bal"); if(b)b.textContent=fmt(S.bal); }
+
+/* ---------- loop ---------- */
+function tick(){ const inc=bizIncome(); if(inc>0){ S.bal+=inc; if(page==="gains") updBal(); } stStep(); if(page==="invest") viewInvest(); save(); }
+
+/* ---------- init ---------- */
+load(); recalcMult(); buildNav(); render(); setInterval(tick,1000);
+</script>
+</body>
+</html>
