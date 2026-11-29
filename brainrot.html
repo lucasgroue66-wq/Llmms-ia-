@@ -87,7 +87,7 @@ nav button.on .e{filter:drop-shadow(0 0 8px var(--acc))}
 </div>
 <script>
 const $=id=>document.getElementById(id);
-const S={coins:0,click:1,own:{},seen:{},luck:0,rb:0,best:null};
+const S={coins:0,click:1,clvl:0,own:{},seen:{},luck:0,rb:0,best:null};
 const SAVE="brainrot_llmms1";
 function load(){try{const d=JSON.parse(localStorage.getItem(SAVE));if(d)Object.assign(S,d);}catch(e){}S.own=S.own||{};S.seen=S.seen||{};}
 function save(){try{localStorage.setItem(SAVE,JSON.stringify(S));}catch(e){}}
@@ -181,7 +181,7 @@ function revealBR(b){
 function mult(){return 1+S.rb*0.3;}
 function perSec(){let s=0;for(const id in S.own){const b=byId(id);if(b)s+=b[6]*S.own[id];}return s*mult();}
 function clickVal(){return S.click*mult();}
-function upCost(){return Math.floor(15*Math.pow(1.17,S.click-1));}
+function upCost(){return Math.floor(15*Math.pow(1.8,S.clvl||0));}
 function rbReq(){return 1e6*Math.pow(12,S.rb);}
 
 /* ---------- views ---------- */
@@ -194,7 +194,7 @@ function viewTap(){
  $("main").innerHTML=`<div id="tapView">
   <div class="coinbar"><div class="c money">🪙 ${fmt(S.coins)}</div><div class="ps money">+${fmt(perSec())}/s · ${fmt(clickVal())}/tap</div></div>
   <div class="tapzone" id="tz">${picOf(mascot)}</div>
-  <button class="upbtn" id="up" ${can?'':'disabled'}><span>⬆️ Puissance de tap<small>Niveau ${S.click} → ${fmt((S.click+1)*mult())}/tap</small></span><span>🪙 ${fmt(up)}</span></button>
+  <button class="upbtn" id="up" ${can?'':'disabled'}><span>⬆️ Puissance de tap ×2<small>Niveau ${S.clvl||0} · ${fmt(clickVal())} → ${fmt(S.click*2*mult())}/tap</small></span><span>🪙 ${fmt(up)}</span></button>
  </div>`;
  $("tz").onclick=e=>tap(e);
  $("up").onclick=buyUp;
@@ -205,7 +205,7 @@ function tap(e){
  const tz=$("tz"); if(tz&&e){const r=tz.getBoundingClientRect();const f=document.createElement("div");f.className="floatc";f.textContent="+"+fmt(g);f.style.left=((e.clientX||r.left+r.width/2)-r.left-10)+"px";f.style.top=((e.clientY||r.top+r.height/2)-r.top-10)+"px";tz.appendChild(f);setTimeout(()=>f.remove(),900);}
  const up=$("up"); if(up)up.disabled=S.coins<upCost();
 }
-function buyUp(){const c=upCost();if(S.coins<c)return;S.coins-=c;S.click++;save();viewTap();toast("⬆️ Tap niveau "+S.click);}
+function buyUp(){const c=upCost();if(S.coins<c)return;S.coins-=c;S.click*=2;S.clvl=(S.clvl||0)+1;save();viewTap();toast("⬆️ Tap ×2 → "+fmt(clickVal())+"/tap");}
 
 function viewEggs(){
  let h=`<div class="wrap"><h1>🥚 Œufs</h1><div class="card"><div class="t">🪙 ${fmt(S.coins)}</div><div class="hint">Ouvre des œufs pour obtenir des brainrots. Plus ils sont rares, plus ils rapportent !</div></div>`;
@@ -229,7 +229,7 @@ function viewBoost(){
   <div class="card"><div class="t">🍀 Chance · niveau ${S.luck}</div><div class="hint">Augmente tes chances d'avoir des brainrots rares (+12 % par niveau).</div><button class="btn" id="luck" style="width:100%;margin-top:10px" ${S.coins<lkCost?'disabled':''}>Améliorer · 🪙 ${fmt(lkCost)}</button></div>
   <div class="card"><div class="t">🌀 Renaissance · ${S.rb} fois</div><div class="hint">Recommence à zéro (pièces + puissance de tap), <b>mais tu gardes tous tes brainrots</b> et tu gagnes <b>+30 % de gains permanents</b> à chaque renaissance. Multiplicateur actuel : <b>×${mult().toFixed(1)}</b>.</div><button class="btn gold" id="rb" style="width:100%;margin-top:10px" ${canRb?'':'disabled'}>${canRb?'🌀 Renaître (+30 %)':'Il te faut 🪙 '+fmt(req)}</button></div></div>`;
  $("luck").onclick=()=>{if(S.coins<lkCost)return;S.coins-=lkCost;S.luck++;save();viewBoost();toast("🍀 Chance niveau "+S.luck);};
- $("rb").onclick=()=>{if(S.coins<req)return;if(!confirm("Renaître ? Tu perds tes pièces et ta puissance de tap, mais tu gardes tes brainrots et tu gagnes +30 % permanent."))return;S.coins=0;S.click=1;S.rb++;save();toast("🌀 Renaissance ! ×"+mult().toFixed(1));page="tap";render();};
+ $("rb").onclick=()=>{if(S.coins<req)return;if(!confirm("Renaître ? Tu perds tes pièces et ta puissance de tap, mais tu gardes tes brainrots et tu gagnes +30 % permanent."))return;S.coins=0;S.click=1;S.clvl=0;S.rb++;save();toast("🌀 Renaissance ! ×"+mult().toFixed(1));page="tap";render();};
 }
 
 /* ---------- nav ---------- */
@@ -245,7 +245,7 @@ $("gear").onclick=()=>{openSheet(`<h3>⚙️ Panel admin</h3>
  <div class="qty"><button data-luck="1">🍀 +5 chance</button><button data-rb="1">🌀 +1 renaissance</button></div>
  <button class="btn" style="width:100%;background:#ef4444;margin-top:8px" id="adreset">🗑️ Réinitialiser</button>
  <button class="btn g" style="width:100%;margin-top:8px" id="adclose">Fermer</button>`,()=>{
-  document.querySelectorAll("[data-give]").forEach(b=>b.onclick=()=>{S.coins+=+b.dataset.give;save();toast("+"+fmt(+b.dataset.give)+" 🪙");});
+  document.querySelectorAll("[data-give]").forEach(b=>b.onclick=()=>{S.coins+=+b.dataset.give;save();render();toast("+"+fmt(+b.dataset.give)+" 🪙");});
   document.querySelector("[data-all]").onclick=()=>{BR.forEach(b=>{S.own[b[0]]=(S.own[b[0]]||0)+1;S.seen[b[0]]=1;});S.best=BR[BR.length-1][0];save();toast("Tous débloqués !");};
   document.querySelector("[data-luck]").onclick=()=>{S.luck+=5;save();toast("🍀 +5");};
   document.querySelector("[data-rb]").onclick=()=>{S.rb++;save();toast("🌀 +1");};
