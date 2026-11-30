@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>IDLE BUX</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;user-select:none}
+:root{--bg:#0c1222;--card:#16203a;--card2:#1f2b4a;--ink:#eaf1ff;--mut:#8ea3c8;--acc:#22c55e;--gold:#f5c84b;--pink:#ff5aa7;--blue:#3b82f6}
+html,body{height:100%}
+body{background:#060a12;display:flex;justify-content:center}
+#app{width:100%;max-width:440px;height:100dvh;background:radial-gradient(120% 55% at 50% 0%,#1a2648,var(--bg));position:relative;overflow:hidden;display:flex;flex-direction:column;color:var(--ink)}
+#main{flex:1;overflow-y:auto}#main::-webkit-scrollbar{display:none}
+.wrap{padding:14px 14px 96px}
+h1{font-size:24px;font-weight:900;margin:4px 2px 8px}
+h2{font-size:13px;font-weight:800;margin:18px 2px 8px;color:var(--mut);text-transform:uppercase;letter-spacing:1px}
+.hint{color:var(--mut);font-size:13px;line-height:1.45}
+.money{font-variant-numeric:tabular-nums}
+.card{background:var(--card);border-radius:16px;padding:14px;margin-bottom:12px}
+.btn{border:none;border-radius:12px;padding:11px 14px;font-weight:800;font-size:14px;cursor:pointer;background:var(--acc);color:#04210f}
+.btn:active{transform:scale(.97)}.btn:disabled{opacity:.4}
+.btn.g{background:var(--card2);color:var(--ink)}.btn.p{background:var(--pink);color:#fff}.btn.b{background:var(--blue);color:#fff}.btn.gold{background:linear-gradient(135deg,#ffd76a,#e0a92a);color:#3a2a00}
+/* earn */
+#earn{display:flex;flex-direction:column;align-items:center;padding:8px 14px 96px;height:100%}
+.bux{font-size:34px;font-weight:900;margin-top:4px}
+.rate{color:#7ef0ab;font-weight:800;font-size:15px}
+.mult{display:inline-block;background:linear-gradient(135deg,#7c3aed,#a855f7);color:#fff;font-weight:900;border-radius:999px;padding:4px 14px;margin-top:6px;font-size:15px}
+.avwrap{flex:1;display:flex;align-items:center;justify-content:center;width:100%;position:relative;cursor:pointer}
+.avwrap svg{width:52%;max-width:220px;filter:drop-shadow(0 14px 26px #0008);transition:transform .07s}
+.avwrap:active svg{transform:scale(.95)}
+.float{position:absolute;font-weight:900;color:var(--gold);font-size:20px;pointer-events:none;animation:fl 1s ease-out forwards;z-index:5}
+@keyframes fl{0%{opacity:1;transform:translateY(0)}100%{opacity:0;transform:translateY(-70px)}}
+.full{width:100%}
+/* rows */
+.row{display:flex;align-items:center;gap:12px;background:var(--card);border-radius:14px;padding:11px 12px;margin-bottom:10px}
+.av{width:46px;height:46px;border-radius:12px;display:grid;place-items:center;font-size:24px;flex:none;overflow:hidden;background:#1f2b4a}
+.av svg{width:40px;height:50px}
+.grow{flex:1;min-width:0}.t{font-weight:800;font-size:15px}.d{color:var(--mut);font-size:12px;margin-top:1px}
+.seg{display:flex;gap:8px;margin-bottom:10px}
+.seg button{flex:1;border:none;border-radius:999px;padding:10px;background:var(--card);color:var(--ink);font-weight:800;cursor:pointer;font-size:13px}
+.seg button.on{background:var(--acc);color:#04210f}
+.lbrow{display:flex;align-items:center;gap:12px;padding:11px 4px;border-bottom:1px solid #ffffff10}.lbrow:last-child{border-bottom:none}
+.rk{width:26px;font-weight:900;color:var(--mut);text-align:center}
+.lbrow.me{background:linear-gradient(90deg,#22c55e22,transparent);border-radius:12px;padding:11px 10px}
+.skgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.sk{background:var(--card);border-radius:16px;padding:10px;text-align:center}
+.sk svg{width:62px;height:78px}
+.sk .skn{font-weight:800;font-size:14px;margin:4px 0}
+nav{display:flex;background:#0a1120;border-top:1px solid #ffffff12;padding:8px 4px calc(8px + env(safe-area-inset-bottom))}
+nav button{flex:1;background:none;border:none;color:var(--mut);font-size:11px;font-weight:700;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px}
+nav button .e{font-size:20px}nav button.on{color:var(--acc)}
+#gear{position:absolute;top:10px;right:12px;z-index:30;width:32px;height:32px;border-radius:50%;background:#ffffff1f;display:grid;place-items:center;font-size:16px;cursor:pointer}
+#reset{position:absolute;top:10px;left:12px;z-index:30;height:32px;padding:0 11px;border-radius:999px;background:#ef4444cc;color:#fff;display:flex;align-items:center;gap:4px;font-size:11px;font-weight:800;cursor:pointer}
+.overlay{position:absolute;inset:0;background:#000a;z-index:40;display:flex;align-items:center;justify-content:center;padding:18px}
+.sheet{background:var(--card);border-radius:18px;padding:16px;width:100%;max-width:360px}
+.qty{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.qty button{flex:1;min-width:30%;border:none;border-radius:10px;padding:10px 6px;background:var(--card2);color:var(--ink);font-weight:700;cursor:pointer;font-size:13px}
+.toast{position:absolute;bottom:86px;left:50%;transform:translateX(-50%);background:#000d;color:#fff;padding:9px 15px;border-radius:999px;font-weight:700;font-size:13px;z-index:70;opacity:0;transition:opacity .2s;white-space:nowrap}
+.toast.on{opacity:1}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="reset">🔄 Reset</div>
+  <div id="gear">⚙️</div>
+  <div id="main"></div>
+  <nav id="nav"></nav>
+  <div id="toast" class="toast"></div>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+const S={bux:0,rateLvl:0,rb:0,skin:0,owned:{0:1},donated:0,raised:0,name:"Toi"};
+const SAVE="idlebux1";
+function load(){try{const d=JSON.parse(localStorage.getItem(SAVE));if(d)Object.assign(S,d);}catch(e){}S.owned=S.owned||{0:1};}
+function save(){try{localStorage.setItem(SAVE,JSON.stringify(S));}catch(e){}}
+const SUF=["","k","M","Md","Bn","Qa","Qi"];
+function fmt(n){n=Math.floor(n||0);if(n<1000)return String(n);let i=0;while(n>=1000&&i<SUF.length-1){n/=1000;i++;}return (Math.floor(n*100)/100).toLocaleString('fr-FR')+SUF[i];}
+function rnd(a,b){return Math.floor(a+Math.random()*(b-a+1));}
+
+/* ---- skins blocky originaux ---- */
+// id,nom,couleur corps,accessoire,prix,bonus%
+const SKINS=[
+ ["def","Classique","#9aa6c8","none",0,0],
+ ["red","Casquette","#e5484d","cap",1500,8],
+ ["gamer","Gamer","#7c3aed","phones",12000,15],
+ ["cool","Lunettes","#22c55e","shades",60000,25],
+ ["gold","Royal","#f5c84b","crown",400000,40],
+ ["neon","Néon","#22d3ee","cap",2500000,60]
+];
+function avatar(c,hat,small){
+ let h="";
+ if(hat==="cap")h=`<rect x="40" y="18" width="40" height="9" rx="2" fill="#e5484d"/><rect x="40" y="22" width="26" height="7" fill="#c23339"/>`;
+ if(hat==="crown")h=`<path d="M40 24 L47 11 L60 19 L73 11 L80 24Z" fill="#f5c84b" stroke="#c89a1f"/>`;
+ if(hat==="phones")h=`<path d="M38 38 Q38 14 82 14 Q82 38 82 38" fill="none" stroke="#1b2233" stroke-width="5"/><rect x="33" y="34" width="11" height="17" rx="3" fill="#1b2233"/><rect x="76" y="34" width="11" height="17" rx="3" fill="#1b2233"/>`;
+ const face=hat==="shades"?`<rect x="43" y="37" width="34" height="9" rx="2" fill="#15171c"/>`:`<circle cx="52" cy="41" r="2.6" fill="#15171c"/><circle cx="68" cy="41" r="2.6" fill="#15171c"/>`;
+ return `<svg viewBox="0 0 120 150"><ellipse cx="60" cy="144" rx="32" ry="6" fill="#00000026"/>${h}<rect x="42" y="24" width="36" height="34" rx="4" fill="#f4c89a"/>${face}<path d="M51 49 Q60 54 69 49" stroke="#15171c" stroke-width="2" fill="none" stroke-linecap="round"/><rect x="38" y="60" width="44" height="40" rx="4" fill="${c}"/><rect x="24" y="62" width="12" height="36" rx="4" fill="${c}"/><rect x="84" y="62" width="12" height="36" rx="4" fill="${c}"/><rect x="24" y="97" width="12" height="11" rx="2" fill="#f4c89a"/><rect x="84" y="97" width="12" height="11" rx="2" fill="#f4c89a"/><rect x="42" y="100" width="16" height="38" rx="4" fill="#2b3a55"/><rect x="62" y="100" width="16" height="38" rx="4" fill="#2b3a55"/></svg>`;
+}
+function skinBonus(){ let b=0; SKINS.forEach((s,i)=>{ if(S.owned[i]) b+=s[5]; }); return b; }
+
+/* ---- economy ---- */
+function mult(){ return Math.pow(2,S.rb); }
+function baseRate(){ return 1+S.rateLvl; }
+function income(){ return baseRate()*mult()*(1+skinBonus()/100); }
+function rateCost(){ return Math.floor(50*Math.pow(1.3,S.rateLvl)); }
+function rbCost(){ return Math.floor(2000*Math.pow(8,S.rb)); }
+
+/* ---- AI (plaza + classement) ---- */
+const AINAMES=[["⚡","Storm",520000,380000],["🔥","Tibo",410000,200000],["🎮","NoxGamer",260000,150000],["📸","Lila",180000,90000],["🌟","Kyzo",120000,60000],["🚀","Vex",70000,30000],["🎯","Mako",35000,18000],["🦄","Nova",15000,9000]];
+function AI(){ if(!S.ai){ S.ai=AINAMES.map(a=>({e:a[0],n:a[1],raised:a[2],donated:a[3]})); } return S.ai; }
+function aiStep(){ AI().forEach(a=>{ a.raised+=Math.round(a.raised*0.004)+rnd(10,80); a.donated+=Math.round(a.donated*0.003)+rnd(5,40); }); }
+
+/* ---- views ---- */
+let page="earn";
+function render(){document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("on",b.dataset.p===page));
+ if(page==="earn")viewEarn();else if(page==="plaza")viewPlaza();else if(page==="skins")viewSkins();else viewRank();}
+
+function viewEarn(){
+ const sk=SKINS[S.skin], rc=rateCost(), rbc=rbCost(), canRb=S.bux>=rbc;
+ $("main").innerHTML=`<div id="earn">
+  <div style="text-align:center"><div class="hint">Tes Bux</div><div class="bux money">🪙 ${fmt(S.bux)}</div><div class="rate money">+${fmt(income())} Bux/s</div><div class="mult">⚡ Multiplicateur ×${fmt(mult())}</div></div>
+  <div class="avwrap" id="av">${avatar(sk[2],sk[3])}</div>
+  <button class="btn full" id="up" ${S.bux<rc?'disabled':''} style="margin-bottom:8px"><span>⬆️ + Bux par seconde</span> &nbsp; 🪙 ${fmt(rc)}</button>
+  <button class="btn gold full" id="rb" ${canRb?'':'disabled'}>${canRb?`🌀 REBIRTH → ×${fmt(mult()*2)} (double tes Bux/s !)`:`🌀 Rebirth à 🪙 ${fmt(rbc)}`}</button>
+ </div>`;
+ $("av").onclick=e=>{const g=Math.max(1,Math.ceil(income()*2));S.bux+=g;S.raised+=g;save();const c=document.querySelector(".bux");if(c)c.textContent="🪙 "+fmt(S.bux);const a=$("av");if(a){const f=document.createElement("div");f.className="float";f.textContent="+"+fmt(g);const r=a.getBoundingClientRect();f.style.left=((e.clientX||r.left+r.width/2)-r.left-10)+"px";f.style.top=((e.clientY||r.top+r.height/2)-r.top-10)+"px";a.appendChild(f);setTimeout(()=>f.remove(),1000);}const u=$("up");if(u)u.disabled=S.bux<rateCost();};
+ $("up").onclick=()=>{const c=rateCost();if(S.bux<c)return;S.bux-=c;S.rateLvl++;save();viewEarn();};
+ $("rb").onclick=()=>{const c=rbCost();if(S.bux<c)return;if(!confirm("Rebirth ? Tu repars de 0 Bux et tes améliorations se réinitialisent, MAIS ton multiplicateur double (×"+fmt(mult()*2)+") pour toujours."))return;S.bux=0;S.rateLvl=0;S.rb++;save();viewEarn();toast("🌀 Rebirth ! ×"+fmt(mult()));};
+}
+
+function viewPlaza(){
+ const ai=AI();
+ let h=`<div class="wrap"><h1>🎁 Plaza</h1><div class="card"><div class="t money">🪙 ${fmt(S.bux)}</div><div class="hint">Donné : ${fmt(S.donated)} · Reçu : ${fmt(S.raised)}</div></div><p class="hint">Donne des Bux aux autres stands. Parfois on te rend la pareille 🎁.</p>`;
+ ai.forEach((a,i)=>{ h+=`<div class="row"><div class="av" style="font-size:24px">${a.e}</div><div class="grow"><div class="t">${esc(a.n)}</div><div class="d">A reçu ${fmt(a.raised)} 🪙</div></div><button class="btn p" data-don="${i}">🎁 Donner</button></div>`; });
+ h+=`</div>`; $("main").innerHTML=h;
+ document.querySelectorAll("[data-don]").forEach(b=>b.onclick=()=>donate(+b.dataset.don));
+}
+function donate(i){ const a=AI()[i];
+ openSheet(`<h3>🎁 Donner à ${esc(a.n)}</h3><p class="hint">Solde : 🪙 ${fmt(S.bux)}</p><div class="qty">${[100,1000,10000,100000].map(v=>`<button data-dv="${v}" ${S.bux<v?'disabled':''}>${fmt(v)}</button>`).join("")}<button data-dv="all" ${S.bux<100?'disabled':''}>Tout</button></div><button class="btn g" id="dx" style="width:100%;margin-top:6px">Annuler</button>`,()=>{
+  document.querySelectorAll("[data-dv]").forEach(b=>b.onclick=()=>{let v=b.dataset.dv==="all"?S.bux:+b.dataset.dv;v=Math.min(v,S.bux);if(v<1)return;S.bux-=v;S.donated+=v;a.raised+=v;closePop();let msg="🎁 Donné "+fmt(v)+" à "+a.n+" !";if(Math.random()<0.3){const back=Math.round(v*rnd(1,3)*0.5);S.bux+=back;S.raised+=back;a.donated+=back;msg="💞 "+a.n+" t'a rendu "+fmt(back)+" !";}save();toast(msg);viewPlaza();});
+  $("dx").onclick=closePop;});
+}
+
+function viewSkins(){
+ let h=`<div class="wrap"><h1>🧍 Skins</h1><div class="card"><div class="t money">🪙 ${fmt(S.bux)}</div><div class="hint">Chaque skin possédé donne un bonus permanent de Bux/s (bonus total : +${skinBonus()}%).</div></div><div class="skgrid">`;
+ SKINS.forEach((s,i)=>{ const owned=S.owned[i], cur=S.skin===i; h+=`<div class="sk">${avatar(s[2],s[3])}<div class="skn">${s[1]}</div><div class="d" style="margin-bottom:6px">${s[5]?'+'+s[5]+'% Bux/s':'de base'}</div>${cur?'<div style="color:#7ef0ab;font-weight:800;font-size:13px;padding:6px">✓ Équipé</div>':(owned?`<button class="btn g full" data-use="${i}">Équiper</button>`:`<button class="btn gold full" data-buy="${i}" ${S.bux<s[4]?'disabled':''}>🪙 ${fmt(s[4])}</button>`)}</div>`; });
+ h+=`</div></div>`; $("main").innerHTML=h;
+ document.querySelectorAll("[data-buy]").forEach(b=>b.onclick=()=>{const i=+b.dataset.buy,s=SKINS[i];if(S.bux<s[4])return;S.bux-=s[4];S.owned[i]=1;S.skin=i;save();viewSkins();toast(s[1]+" acheté !");});
+ document.querySelectorAll("[data-use]").forEach(b=>b.onclick=()=>{S.skin=+b.dataset.use;save();viewSkins();});
+}
+
+function viewRank(){ aiStep(); const ai=AI(); if(!S._rk)S._rk="raised"; const key=S._rk;
+ const all=ai.map(a=>({e:a.e,n:a.n,v:a[key],me:false})); all.push({e:"👑",n:S.name+" (toi)",v:S[key],me:true}); all.sort((x,y)=>y.v-x.v); const rk=all.findIndex(x=>x.me)+1;
+ let h=`<div class="wrap"><h1>🏆 Classement</h1><div class="seg"><button data-rk="raised" class="${key==='raised'?'on':''}">📈 Plus de Bux</button><button data-rk="donated" class="${key==='donated'?'on':''}">🎁 Plus généreux</button></div><p class="hint">Tu es <b>#${rk}</b> sur ${all.length}.</p><div class="card" style="padding:4px 12px">`;
+ all.forEach((x,i)=>{ h+=`<div class="lbrow ${x.me?'me':''}"><div class="rk" style="${i<3?'color:#f5c84b':''}">${i+1}</div><div class="av" style="font-size:22px">${x.e}</div><div class="grow"><div class="t">${esc(x.n)}</div></div><b class="money">${fmt(x.v)}</b></div>`; });
+ h+=`</div></div>`; $("main").innerHTML=h;
+ document.querySelectorAll("[data-rk]").forEach(b=>b.onclick=()=>{S._rk=b.dataset.rk;viewRank();});
+}
+
+function esc(s){return String(s).replace(/[<>&]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;'}[c]));}
+
+function buildNav(){const items=[["earn","🪙","Gagner"],["plaza","🎁","Plaza"],["skins","🧍","Skins"],["rank","🏆","Rang"]];
+ $("nav").innerHTML=items.map(it=>`<button data-p="${it[0]}"><span class="e">${it[1]}</span>${it[2]}</button>`).join("");
+ document.querySelectorAll("#nav button").forEach(b=>b.onclick=()=>{page=b.dataset.p;render();$("main").scrollTop=0;});}
+
+$("gear").onclick=()=>{openSheet(`<h3>⚙️ Panel admin</h3><div class="hint">Bux du jeu (fausse monnaie).</div><div class="qty">${[1e4,1e6,1e9,1e12].map(a=>`<button data-give="${a}">+${fmt(a)}</button>`).join("")}</div><div class="qty"><button data-rb="1">🌀 +5 rebirth</button><button data-sk="1">🧍 Débloquer tous les skins</button></div><button class="btn" style="width:100%;background:#ef4444;margin-top:8px" id="adreset">🗑️ Réinitialiser</button><button class="btn g" style="width:100%;margin-top:8px" id="adclose">Fermer</button>`,()=>{
+  document.querySelectorAll("[data-give]").forEach(b=>b.onclick=()=>{S.bux+=+b.dataset.give;save();render();toast("+"+fmt(+b.dataset.give));});
+  document.querySelector("[data-rb]").onclick=()=>{S.rb+=5;save();render();toast("🌀 +5 rebirth (×"+fmt(mult())+")");};
+  document.querySelector("[data-sk]").onclick=()=>{SKINS.forEach((s,i)=>S.owned[i]=1);save();render();toast("Skins débloqués");};
+  $("adreset").onclick=()=>{if(confirm("Tout réinitialiser ?")){localStorage.removeItem(SAVE);location.reload();}};
+  $("adclose").onclick=closePop;});};
+$("reset").onclick=()=>{if(confirm("⚠️ Reset data : Bux, rebirth et skins effacés. Continuer ?")){localStorage.removeItem(SAVE);location.reload();}};
+
+function openSheet(html,bind){closePop();const o=document.createElement("div");o.className="overlay";o.id="ov";o.innerHTML=`<div class="sheet">${html}</div>`;o.onclick=e=>{if(e.target===o)closePop();};$("app").appendChild(o);if(bind)bind();}
+function closePop(){const o=$("ov");if(o)o.remove();}
+let tt;function toast(m){const t=$("toast");t.textContent=m;t.classList.add("on");clearTimeout(tt);tt=setTimeout(()=>t.classList.remove("on"),1700);}
+
+setInterval(()=>{const g=income();S.bux+=g;S.raised+=g;aiStep();save();if(page==="earn"){const c=document.querySelector(".bux");if(c)c.textContent="🪙 "+fmt(S.bux);}},1000);
+
+load();buildNav();render();
+</script>
+</body>
+</html>
