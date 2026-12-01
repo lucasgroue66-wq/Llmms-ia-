@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>LLMMS MOTION — Créateur d'intros</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{--bg:#0b0f1c;--card:#141a2e;--card2:#1e2740;--ink:#eef2ff;--mut:#93a0c4;--acc:#7c5cff}
+body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:radial-gradient(900px 500px at 50% -10%,#241b55,#0b0f1c);color:var(--ink);min-height:100dvh;display:flex;justify-content:center}
+.app{width:100%;max-width:560px;padding:16px 14px 40px}
+h1{font-size:22px;font-weight:900;letter-spacing:.5px;margin-bottom:2px;background:linear-gradient(90deg,#a78bff,#f472b6);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.sub{color:var(--mut);font-size:13px;margin-bottom:14px}
+.stage{position:relative;width:100%;aspect-ratio:16/9;border-radius:16px;overflow:hidden;background:#000;box-shadow:0 14px 40px -16px #000}
+canvas{width:100%;height:100%;display:block}
+.bar{display:flex;gap:8px;margin:12px 0}
+.bar button{flex:1;border:none;border-radius:12px;padding:12px;font-weight:800;font-size:14px;cursor:pointer;color:#fff}
+.play{background:var(--acc)}.dl{background:#22c55e;color:#04210f}.img{background:var(--card2);color:var(--ink)}
+.card{background:var(--card);border-radius:16px;padding:14px;margin-top:12px}
+label{display:block;font-size:12px;color:var(--mut);font-weight:700;margin:10px 0 5px;text-transform:uppercase;letter-spacing:.5px}
+input[type=text]{width:100%;background:var(--card2);border:1px solid #2a3454;color:var(--ink);border-radius:10px;padding:11px 12px;font-size:15px;font-weight:600}
+.styles{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.styles button{border:1px solid #2a3454;background:var(--card2);color:var(--ink);border-radius:10px;padding:10px 6px;font-weight:700;font-size:13px;cursor:pointer}
+.styles button.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.rowc{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.rowc .f{flex:1;min-width:130px}
+.sw{display:flex;align-items:center;gap:8px;background:var(--card2);border-radius:10px;padding:7px 10px}
+.sw input[type=color]{width:34px;height:30px;border:none;background:none;border-radius:6px}
+.sw span{font-size:12px;color:var(--mut);font-weight:700}
+.chk{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mut);font-weight:700}
+input[type=range]{width:100%}
+.note{font-size:12px;color:var(--mut);margin-top:10px;line-height:1.4}
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#000d;color:#fff;padding:10px 16px;border-radius:999px;font-weight:700;font-size:13px;opacity:0;transition:.2s;z-index:50}
+.toast.on{opacity:1}
+</style>
+</head>
+<body>
+<div class="app">
+  <h1>🎬 LLMMS MOTION</h1>
+  <div class="sub">Crée une intro animée, lis-la, puis télécharge la vidéo ou l'image.</div>
+
+  <div class="stage"><canvas id="cv" width="1280" height="720"></canvas></div>
+
+  <div class="bar">
+    <button class="play" id="play">▶ Lire</button>
+    <button class="dl" id="dl">⬇ Vidéo</button>
+    <button class="img" id="img">🖼️ Image</button>
+  </div>
+
+  <div class="card">
+    <label>Titre</label>
+    <input type="text" id="title" value="LLMMS" maxlength="22">
+    <label>Sous-titre</label>
+    <input type="text" id="sub" value="PRÉSENTE" maxlength="30">
+
+    <label>Style d'animation</label>
+    <div class="styles" id="styles"></div>
+
+    <label>Couleurs</label>
+    <div class="rowc">
+      <div class="sw"><input type="color" id="cText" value="#ffffff"><span>Texte</span></div>
+      <div class="sw"><input type="color" id="cBg1" value="#7c3aed"><span>Fond 1</span></div>
+      <div class="sw"><input type="color" id="cBg2" value="#2563eb"><span>Fond 2</span></div>
+      <label class="chk"><input type="checkbox" id="grad" checked> Dégradé</label>
+    </div>
+
+    <label>Durée : <span id="durv">4.0</span> s</label>
+    <input type="range" id="dur" min="2" max="8" step="0.5" value="4">
+  </div>
+
+  <div class="note">💡 Astuce : la vidéo s'enregistre en .webm (lisible sur PC/Android). Si ton appareil ne supporte pas l'export vidéo, prends l'<b>Image</b>, ou filme l'écran pendant la lecture.</div>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+const $=id=>document.getElementById(id);
+const cv=$("cv"), ctx=cv.getContext("2d"), W=1280, H=720;
+const STYLES=[["zoom","🔎 Zoom"],["neon","💡 Néon"],["glitch","📺 Glitch"],["type","⌨️ Machine"],["slide","➡️ Slide"],["pop","🎉 Pop"],["wave","🌊 Vague"],["fire","🔥 Flamme"],["bounce","⬆️ Rebond"]];
+let style="zoom";
+const cfg=()=>({title:$("title").value||"",sub:$("sub").value||"",cText:$("cText").value,cBg1:$("cBg1").value,cBg2:$("cBg2").value,grad:$("grad").checked,dur:parseFloat($("dur").value)});
+
+function bg(c,p){ if(c.grad){ const a=W/2+Math.cos(p*6.28)*(style==="wave"?W*.3:0); const g=ctx.createLinearGradient(0,0,W,H); const t=style==="wave"?(0.5+0.5*Math.sin(p*6.28)):0; g.addColorStop(0,c.cBg1); g.addColorStop(1,c.cBg2); ctx.fillStyle=g; } else ctx.fillStyle=c.cBg1; ctx.fillRect(0,0,W,H); }
+function env(p){ const fi=0.14,fo=0.84; if(p<fi)return p/fi; if(p>fo)return Math.max(0,(1-p)/(1-fo)); return 1; }
+function setFont(sz,w){ ctx.font=`${w||900} ${sz}px system-ui,"Segoe UI",Arial,sans-serif`; ctx.textAlign="center"; ctx.textBaseline="middle"; }
+
+function drawTitle(c,p){
+ const cx=W/2, cy=H/2-20, op=env(p);
+ ctx.save();
+ if(style==="zoom"){ const s=0.4+0.6*Math.min(1,p/0.5); ctx.globalAlpha=op; ctx.translate(cx,cy); ctx.scale(s,s); setFont(150); ctx.fillStyle=c.cText; ctx.fillText(c.title,0,0); }
+ else if(style==="neon"){ ctx.globalAlpha=op*(0.75+0.25*Math.abs(Math.sin(p*20))); setFont(150); ctx.fillStyle=c.cText; ctx.shadowColor=c.cText; ctx.shadowBlur=40+20*Math.sin(p*12); ctx.fillText(c.title,cx,cy); ctx.shadowBlur=0; }
+ else if(style==="glitch"){ setFont(150); ctx.globalAlpha=op; const j=()=>((Math.random()-0.5)*18); ctx.fillStyle="#ff2d6a"; ctx.fillText(c.title,cx+j(),cy+j()*0.3); ctx.fillStyle="#2de2ff"; ctx.fillText(c.title,cx+j(),cy+j()*0.3); ctx.fillStyle=c.cText; ctx.fillText(c.title,cx,cy); }
+ else if(style==="type"){ const n=Math.floor(c.title.length*Math.min(1,p/0.7)); setFont(140); ctx.globalAlpha=op; ctx.fillStyle=c.cText; const txt=c.title.slice(0,n)+((Math.floor(p*12)%2&&p<0.72)?"|":""); ctx.fillText(txt,cx,cy); }
+ else if(style==="slide"){ const x=cx+(1-Math.min(1,p/0.5))*(-W); setFont(150); ctx.globalAlpha=op; ctx.fillStyle=c.cText; ctx.fillText(c.title,x,cy); }
+ else if(style==="pop"){ const s=p<0.5?(1.25-0.25*Math.cos(p*12)):1; ctx.globalAlpha=op; ctx.translate(cx,cy); ctx.scale(s,s); setFont(150); ctx.fillStyle=c.cText; ctx.fillText(c.title,0,0); }
+ else if(style==="wave"){ setFont(150); ctx.globalAlpha=op; ctx.fillStyle=c.cText; const chars=c.title.split(""); let tot=0; chars.forEach(ch=>tot+=ctx.measureText(ch).width); let x=cx-tot/2; chars.forEach((ch,i)=>{ const w=ctx.measureText(ch).width; ctx.fillText(ch,x+w/2,cy+Math.sin(p*8+i*0.6)*22); x+=w; }); }
+ else if(style==="fire"){ setFont(150); ctx.globalAlpha=op; ctx.shadowColor="#ff7a1a"; ctx.shadowBlur=35; const grd=ctx.createLinearGradient(0,cy-80,0,cy+80); grd.addColorStop(0,"#ffe14a"); grd.addColorStop(1,"#ff3d2e"); ctx.fillStyle=grd; ctx.fillText(c.title,cx,cy+Math.sin(p*18)*3); ctx.shadowBlur=0; }
+ else if(style==="bounce"){ const b=Math.abs(Math.sin(p*6.28*1.5))*(1-p)*180; ctx.globalAlpha=op; setFont(150); ctx.fillStyle=c.cText; ctx.fillText(c.title,cx,cy-b); }
+ ctx.restore();
+ // sous-titre
+ if(c.sub && p>0.2){ ctx.save(); const so=env(Math.min(1,(p-0.2)/0.8)); ctx.globalAlpha=so*0.95; setFont(46,700); ctx.fillStyle=c.cText; ctx.globalAlpha=so*0.8; ctx.fillText(c.sub.toUpperCase(),cx,cy+120); ctx.restore(); }
+}
+
+let parts=[];
+function drawParticles(p){ if(style!=="pop"&&style!=="fire")return; if(p<0.05)parts=[]; if(parts.length<60&&Math.random()<0.6){ parts.push({x:W/2+(Math.random()-0.5)*300,y:H/2,vx:(Math.random()-0.5)*8,vy:-Math.random()*10-3,life:1,c:style==="fire"?["#ffd24a","#ff7a1a","#ff3d2e"][Math.floor(Math.random()*3)]:["#ff5aa7","#7c5cff","#22d3ee","#f5c84b"][Math.floor(Math.random()*4)]}); } parts.forEach(pt=>{ pt.x+=pt.vx; pt.y+=pt.vy; pt.vy+=0.35; pt.life-=0.02; ctx.globalAlpha=Math.max(0,pt.life); ctx.fillStyle=pt.c; ctx.beginPath(); ctx.arc(pt.x,pt.y,6,0,6.28); ctx.fill(); }); ctx.globalAlpha=1; parts=parts.filter(pt=>pt.life>0); }
+
+function frame(p){ const c=cfg(); bg(c,p); drawParticles(p); drawTitle(c,p); }
+
+let raf=null,startT=0,playing=false;
+function play(rec){ cancelAnimationFrame(raf); const c=cfg(); const dur=c.dur*1000; startT=performance.now(); playing=true; parts=[];
+ function loop(now){ let p=(now-startT)/dur; if(p>=1){ p=1; frame(p); playing=false; if(rec)rec(); return; } frame(p); raf=requestAnimationFrame(loop); }
+ raf=requestAnimationFrame(loop);
+}
+
+/* UI */
+$("styles").innerHTML=STYLES.map(s=>`<button data-s="${s[0]}" class="${s[0]===style?'on':''}">${s[1]}</button>`).join("");
+document.querySelectorAll("[data-s]").forEach(b=>b.onclick=()=>{style=b.dataset.s;document.querySelectorAll("[data-s]").forEach(x=>x.classList.toggle("on",x===b));play();});
+["title","sub","cText","cBg1","cBg2","grad"].forEach(id=>$(id).addEventListener("input",()=>frame(1)));
+$("dur").addEventListener("input",()=>{$("durv").textContent=parseFloat($("dur").value).toFixed(1);});
+$("play").onclick=()=>play();
+
+function toast(m){const t=$("toast");t.textContent=m;t.classList.add("on");setTimeout(()=>t.classList.remove("on"),2600);}
+
+$("img").onclick=()=>{ frame(0.5); cv.toBlob(b=>{ const a=document.createElement("a"); a.href=URL.createObjectURL(b); a.download="llmms-intro.png"; a.click(); toast("🖼️ Image téléchargée"); }); };
+
+$("dl").onclick=()=>{
+ let mime=""; const tries=["video/webm;codecs=vp9","video/webm;codecs=vp8","video/webm","video/mp4"];
+ if(!window.MediaRecorder||!cv.captureStream){ toast("Export vidéo non supporté ici — prends l'Image 🖼️"); return; }
+ for(const m of tries){ if(MediaRecorder.isTypeSupported(m)){ mime=m; break; } }
+ if(!mime){ toast("Export vidéo non supporté ici — prends l'Image 🖼️"); return; }
+ try{
+  const stream=cv.captureStream(30); const rec=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:6e6}); const chunks=[];
+  rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data);};
+  rec.onstop=()=>{ const blob=new Blob(chunks,{type:mime.split(";")[0]}); const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download="llmms-intro."+(mime.includes("mp4")?"mp4":"webm"); a.click(); toast("⬇ Vidéo téléchargée !"); };
+  rec.start(); toast("🎬 Enregistrement…"); play(()=>{ setTimeout(()=>rec.stop(),120); });
+ }catch(e){ toast("Export vidéo impossible ici — prends l'Image 🖼️"); }
+};
+
+$("durv").textContent="4.0";
+play();
+</script>
+</body>
+</html>
