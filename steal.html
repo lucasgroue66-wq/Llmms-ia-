@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>STEAL A BRAINROT</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;user-select:none}
+:root{--bg:#120f24;--card:#1e1a38;--card2:#272249;--ink:#f3f1ff;--mut:#9b94c4;--acc:#22c55e;--gold:#f5c84b;--pink:#ff5aa7}
+html,body{height:100%}
+body{background:#07060f;display:flex;justify-content:center}
+#app{width:100%;max-width:440px;height:100dvh;background:radial-gradient(120% 55% at 50% 0%,#2a1e52,var(--bg));position:relative;overflow:hidden;display:flex;flex-direction:column;color:var(--ink)}
+#main{flex:1;overflow-y:auto}#main::-webkit-scrollbar{display:none}
+.wrap{padding:14px 14px 96px}
+h1{font-size:23px;font-weight:900;margin:4px 2px 6px}
+h2{font-size:13px;font-weight:800;margin:16px 2px 8px;color:var(--mut);text-transform:uppercase;letter-spacing:1px}
+.hint{color:var(--mut);font-size:13px;line-height:1.45}
+.money{font-variant-numeric:tabular-nums}
+.bal{background:linear-gradient(135deg,#153a2a,#1e1a38);border:1px solid #1f5c3f;border-radius:16px;padding:12px 16px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center}
+.bal .c{font-size:24px;font-weight:900}
+.btn{border:none;border-radius:12px;padding:10px 14px;font-weight:800;font-size:14px;cursor:pointer;background:var(--acc);color:#04210f}
+.btn:active{transform:scale(.97)}.btn:disabled{opacity:.4}
+.btn.g{background:var(--card2);color:var(--ink)}.btn.p{background:var(--pink);color:#fff}.btn.gold{background:linear-gradient(135deg,#ffd76a,#e0a92a);color:#3a2a00}.btn.r{background:#ef4444;color:#fff}
+.full{width:100%}
+/* base grid */
+.slots{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.slot{background:var(--card);border:1px solid #2b2b45;border-radius:16px;padding:8px;text-align:center;position:relative;min-height:124px;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer}
+.slot .ped{width:100%;height:12px;background:linear-gradient(#3a3560,#211d3c);border-radius:4px;margin-top:4px}
+.slot svg{width:66px;height:66px}
+.slot .nm{font-size:12px;font-weight:800;margin-top:2px}
+.slot .inc{font-size:11px;color:#7ef0ab;font-weight:700}
+.slot .empty{color:#5a5480;font-size:13px}
+.slot .lock{position:absolute;top:6px;right:8px;font-size:15px}
+.tag{display:inline-block;padding:1px 6px;border-radius:999px;font-size:9px;font-weight:900;color:#fff}
+/* rows */
+.row{display:flex;align-items:center;gap:10px;background:var(--card);border-radius:14px;padding:9px 11px;margin-bottom:9px}
+.av{width:42px;height:42px;border-radius:10px;display:grid;place-items:center;flex:none;background:var(--card2);overflow:hidden}
+.av svg{width:38px;height:38px}
+.grow{flex:1;min-width:0}.t{font-weight:800;font-size:14px}.d{color:var(--mut);font-size:11.5px;margin-top:1px}
+.aibase{background:var(--card);border-radius:16px;padding:10px 12px;margin-bottom:12px}
+.aihdr{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.mini{display:flex;gap:7px;flex-wrap:wrap}
+.mitem{background:var(--card2);border-radius:10px;padding:5px;text-align:center;width:72px;cursor:pointer;position:relative}
+.mitem svg{width:40px;height:40px}
+.mitem .mi{font-size:10px;color:var(--mut)}
+.mitem .lk{position:absolute;top:3px;right:5px;font-size:11px}
+.seg{display:flex;gap:8px;margin-bottom:10px}
+.seg button{flex:1;border:none;border-radius:999px;padding:9px;background:var(--card);color:var(--ink);font-weight:800;cursor:pointer;font-size:13px}
+.seg button.on{background:var(--acc);color:#04210f}
+.lbrow{display:flex;align-items:center;gap:12px;padding:10px 4px;border-bottom:1px solid #ffffff10}.lbrow:last-child{border-bottom:none}
+.rk{width:24px;font-weight:900;color:var(--mut);text-align:center}
+.lbrow.me{background:linear-gradient(90deg,#22c55e22,transparent);border-radius:12px;padding:10px}
+nav{display:flex;background:#0f0c20;border-top:1px solid #ffffff12;padding:8px 4px calc(8px + env(safe-area-inset-bottom))}
+nav button{flex:1;background:none;border:none;color:var(--mut);font-size:11px;font-weight:700;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px}
+nav button .e{font-size:20px}nav button.on{color:var(--acc)}
+#gear{position:absolute;top:10px;right:12px;z-index:30;width:32px;height:32px;border-radius:50%;background:#ffffff1f;display:grid;place-items:center;font-size:16px;cursor:pointer}
+#reset{position:absolute;top:10px;left:12px;z-index:30;height:32px;padding:0 11px;border-radius:999px;background:#ef4444cc;color:#fff;display:flex;align-items:center;gap:4px;font-size:11px;font-weight:800;cursor:pointer}
+.overlay{position:absolute;inset:0;background:#000a;z-index:40;display:flex;align-items:center;justify-content:center;padding:18px}
+.sheet{background:var(--card);border-radius:18px;padding:16px;width:100%;max-width:360px}
+.sheet svg{width:80px;height:80px;display:block;margin:0 auto 8px}
+.qty{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.qty button{flex:1;min-width:30%;border:none;border-radius:10px;padding:10px 6px;background:var(--card2);color:var(--ink);font-weight:700;cursor:pointer;font-size:13px}
+.toast{position:absolute;bottom:86px;left:50%;transform:translateX(-50%);background:#000d;color:#fff;padding:9px 15px;border-radius:999px;font-weight:700;font-size:13px;z-index:70;opacity:0;transition:opacity .2s;white-space:nowrap;max-width:88%;text-align:center}
+.toast.on{opacity:1}
+.reveal{position:absolute;inset:0;background:#07060fee;z-index:60;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:20px}
+.reveal svg{width:150px;height:150px;animation:pop .4s ease-out}
+@keyframes pop{0%{transform:scale(.2);opacity:0}100%{transform:scale(1);opacity:1}}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="reset">🔄 Reset</div>
+  <div id="gear">⚙️</div>
+  <div id="main"></div>
+  <nav id="nav"></nav>
+  <div id="toast" class="toast"></div>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+const S={cash:300,slots:[],cap:4,stolen:0,lost:0};
+const SAVE="stealbrainrot1";
+function load(){try{const d=JSON.parse(localStorage.getItem(SAVE));if(d)Object.assign(S,d);}catch(e){}if(!S.slots)S.slots=[];while(S.slots.length<S.cap)S.slots.push(null);}
+function save(){try{localStorage.setItem(SAVE,JSON.stringify(S));}catch(e){}}
+const SUF=["","k","M","Md","Bn"];
+function fmt(n){n=Math.floor(n||0);if(n<1000)return String(n);let i=0;while(n>=1000&&i<SUF.length-1){n/=1000;i++;}return (Math.floor(n*100)/100).toLocaleString('fr-FR')+SUF[i];}
+function rnd(a,b){return Math.floor(a+Math.random()*(b-a+1));}
+
+/* ---- rarities ---- */
+const RAR={C:["Commun","#8b93b8"],R:["Rare","#3b82f6"],E:["Épique","#a855f7"],L:["Légendaire","#f5a623"],S:["Secret","#ef4444"]};
+const RORD=["C","R","E","L","S"];
+/* ---- brainrots ---- id,nom,rareté,revenu/s ---- */
+const BR=[
+ ["gloubi","Gloubi","C",2],["sunzo","Sunzo","C",5],["cornet","Cornet","C",9],
+ ["glaco","Glaço","R",22],["pastek","Pastèque","R",55],["robox","Robox","R",44],
+ ["flamzy","Flamzy","E",150],["surfy","Surfy","E",240],["pizzo","Pizzo","E",330],
+ ["frosti","Frosti King","L",1200],["golflex","Golden Flex","L",1900],
+ ["voidroi","Void Roi","S",7500],["prisma","Prisma","S",13000]
+];
+const byId=id=>BR.find(b=>b[0]===id);
+const brVal=id=>{const b=byId(id);return b?b[3]*60:0;};
+
+function gid(){return "s"+(gid._n=(gid._n||0)+1);}
+const EY=(x1,x2,y,r)=>`<ellipse cx="${x1}" cy="${y}" rx="${r}" ry="${r*1.3}" fill="#fff"/><ellipse cx="${x2}" cy="${y}" rx="${r}" ry="${r*1.3}" fill="#fff"/><circle cx="${x1+1}" cy="${y+r*0.35}" r="${r*0.55}" fill="#15171c"/><circle cx="${x2+1}" cy="${y+r*0.35}" r="${r*0.55}" fill="#15171c"/>`;
+const SMI=(y,w)=>{w=w||12;return `<path d="M${60-w} ${y} Q60 ${y+11} ${60+w} ${y}" stroke="#15171c" stroke-width="3" fill="none" stroke-linecap="round"/>`;};
+const DRAWS={
+ gloubi:()=>{const g=gid();return `<svg viewBox="0 0 120 120"><defs><radialGradient id="${g}" cx="40%" cy="32%" r="72%"><stop offset="0" stop-color="#86eeac"/><stop offset="1" stop-color="#2f9e63"/></radialGradient></defs><ellipse cx="26" cy="80" rx="9" ry="13" fill="#2f9e63"/><ellipse cx="94" cy="80" rx="9" ry="13" fill="#2f9e63"/><path d="M60 24 C92 24 98 52 98 66 C98 92 80 104 60 104 C40 104 22 92 22 66 C22 52 28 24 60 24Z" fill="url(#${g})"/>${EY(47,73,60,11)}${SMI(84)}</svg>`;},
+ sunzo:()=>{const g=gid();const rays=Array.from({length:12},(_,i)=>{const a=i*30*Math.PI/180;return `<path d="M${(60+Math.cos(a-0.1)*38).toFixed(1)} ${(64+Math.sin(a-0.1)*38).toFixed(1)} L${(60+Math.cos(a)*54).toFixed(1)} ${(64+Math.sin(a)*54).toFixed(1)} L${(60+Math.cos(a+0.1)*38).toFixed(1)} ${(64+Math.sin(a+0.1)*38).toFixed(1)}Z"/>`;}).join("");return `<svg viewBox="0 0 120 120"><defs><radialGradient id="${g}" cx="42%" cy="36%" r="70%"><stop offset="0" stop-color="#ffe680"/><stop offset="1" stop-color="#f5a623"/></radialGradient></defs><g fill="#ffcf4a">${rays}</g><circle cx="60" cy="64" r="37" fill="url(#${g})"/><rect x="33" y="54" width="54" height="16" rx="8" fill="#15171c"/><rect x="37" y="57" width="19" height="10" rx="4" fill="#4fc0ff"/><rect x="64" y="57" width="19" height="10" rx="4" fill="#4fc0ff"/>${SMI(84,9)}</svg>`;},
+ cornet:()=>{const g=gid();return `<svg viewBox="0 0 120 120"><defs><radialGradient id="${g}" cx="42%" cy="34%" r="70%"><stop offset="0" stop-color="#ffd7ef"/><stop offset="1" stop-color="#ff79c0"/></radialGradient></defs><path d="M44 68 L76 68 L62 110 L58 110Z" fill="#e6b96a"/><circle cx="60" cy="50" r="30" fill="url(#${g})"/><rect x="57" y="12" width="6" height="10" rx="2" fill="#2f9e63"/><circle cx="60" cy="14" r="7" fill="#e5484d"/>${EY(50,70,50,8)}${SMI(64,8)}</svg>`;},
+ glaco:()=>{const g=gid();return `<svg viewBox="0 0 120 120"><defs><linearGradient id="${g}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e2fbff"/><stop offset="1" stop-color="#6cc6e8"/></linearGradient></defs><rect x="26" y="32" width="68" height="66" rx="14" fill="url(#${g})" stroke="#9fd8ec"/><rect x="34" y="40" width="16" height="16" rx="5" fill="#fff" opacity=".55"/>${EY(48,74,66,10)}${SMI(86,10)}</svg>`;},
+ pastek:()=>{const g=gid();return `<svg viewBox="0 0 120 120"><defs><linearGradient id="${g}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff6b7d"/><stop offset="1" stop-color="#e5384b"/></linearGradient></defs><path d="M16 50 A46 46 0 0 1 104 50 Z" fill="#3fae5e"/><path d="M22 52 A40 40 0 0 1 98 52 Z" fill="#eafff0"/><path d="M26 54 A36 36 0 0 1 94 54 Z" fill="url(#${g})"/><g fill="#2a1414"><ellipse cx="42" cy="74" rx="2.3" ry="4"/><ellipse cx="60" cy="80" rx="2.3" ry="4"/><ellipse cx="78" cy="74" rx="2.3" ry="4"/></g>${EY(50,70,62,8)}${SMI(72,8)}</svg>`;},
+ robox:()=>{const g=gid();return `<svg viewBox="0 0 120 120"><defs><linearGradient id="${g}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d4dcea"/><stop offset="1" stop-color="#7e8aa0"/></linearGradient></defs><line x1="60" y1="26" x2="60" y2="12" stroke="#7e8aa0" stroke-width="3"/><circle cx="60" cy="10" r="5" fill="#ff5a5a"/><rect x="26" y="28" width="68" height="62" rx="14" fill="url(#${g})" stroke="#5a6475"/><rect x="34" y="40" width="52" height="34" rx="8" fill="#0f1830"/><circle cx="48" cy="57" r="6" fill="#4fd1ff"/><circle cx="72" cy="57" r="6" fill="#4fd1ff"/><path d="M48 68 Q60 74 72 68" stroke="#4fd1ff" stroke-width="3" fill="none" stroke-linecap="round"/></svg>`;},
+ flamzy:()=>{const g=gid();return `<svg viewBox="0 0 120 120"><defs><radialGradient id="${g}" cx="50%" cy="62%" r="60%"><stop offset="0" stop-color="#ffe14a"/><stop offset=".55" stop-color="#ff7a1a"/><stop offset="1" stop-color="#e5384b"/></radialGradient></defs><path d="M60 8 C72 34 94 44 94 70 A34 34 0 0 1 26 70 C26 50 42 48 48 32 C52 44 50 56 58 56 C64 56 60 34 60 8Z" fill="url(#${g})"/>${EY(50,70,66,8)}<path d="M50 84 Q60 79 70 84" stroke="#7a1020" stroke-width="3" fill="none" stroke-linecap="round"/></svg>`;},
+ surfy:()=>{const g=gid();return `<svg viewBox="0 0 120 120"><defs><linearGradient id="${g}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7ee6ff"/><stop offset="1" stop-color="#2f7fe0"/></linearGradient></defs><path d="M24 88 C20 48 44 26 72 28 C98 30 102 58 88 66 C102 62 106 82 92 90 C72 100 38 100 24 88Z" fill="url(#${g})"/><path d="M72 28 C88 28 94 44 88 54 Q82 40 72 42Z" fill="#fff" opacity=".7"/>${EY(50,74,64,10)}${SMI(84,10)}</svg>`;},
+ pizzo:()=>{const g=gid();return `<svg viewBox="0 0 120 120"><defs><linearGradient id="${g}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffdd90"/><stop offset="1" stop-color="#efa23a"/></linearGradient></defs><path d="M60 14 L100 100 Q60 112 20 100 Z" fill="url(#${g})"/><path d="M24 98 Q60 106 96 98 L100 104 Q60 114 20 104Z" fill="#e0893a"/><circle cx="52" cy="70" r="7" fill="#e5384b"/><circle cx="74" cy="84" r="7" fill="#e5384b"/><circle cx="60" cy="92" r="6" fill="#e5384b"/>${EY(50,70,56,8)}${SMI(72,8)}</svg>`;},
+ frosti:()=>{const g=gid();return `<svg viewBox="0 0 120 120"><defs><radialGradient id="${g}" cx="42%" cy="34%" r="72%"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#cfe9f7"/></radialGradient></defs><path d="M34 32 L44 15 L60 27 L76 15 L86 32 Z" fill="#f5c84b"/><circle cx="60" cy="66" r="38" fill="url(#${g})" stroke="#bcd9ea"/>${EY(48,72,62,11)}${SMI(84,11)}</svg>`;},
+ golflex:()=>{const g=gid();return `<svg viewBox="0 0 120 120"><defs><radialGradient id="${g}" cx="42%" cy="34%" r="72%"><stop offset="0" stop-color="#fff0ad"/><stop offset="1" stop-color="#e0a92a"/></radialGradient></defs><circle cx="60" cy="62" r="40" fill="url(#${g})" stroke="#b9881f"/><rect x="29" y="52" width="62" height="15" rx="7" fill="#15171c"/><rect x="32" y="55" width="24" height="9" rx="3" fill="#3a3f52"/><rect x="64" y="55" width="24" height="9" rx="3" fill="#3a3f52"/>${SMI(82,10)}<path d="M44 92 Q60 102 76 92" fill="none" stroke="#ffe08a" stroke-width="4"/><circle cx="60" cy="100" r="6" fill="#ffd54a"/></svg>`;},
+ voidroi:()=>{const g=gid();return `<svg viewBox="0 0 120 120"><defs><radialGradient id="${g}" cx="42%" cy="34%" r="74%"><stop offset="0" stop-color="#3a3350"/><stop offset="1" stop-color="#0b0712"/></radialGradient></defs><path d="M34 30 L44 13 L60 25 L76 13 L86 30 Z" fill="#a855f7"/><circle cx="60" cy="66" r="40" fill="url(#${g})" stroke="#2a2340"/><ellipse cx="46" cy="62" rx="10" ry="13" fill="#c08bff"/><ellipse cx="74" cy="62" rx="10" ry="13" fill="#c08bff"/><circle cx="46" cy="64" r="4" fill="#fff"/><circle cx="74" cy="64" r="4" fill="#fff"/><path d="M48 86 Q60 80 72 86" stroke="#c08bff" stroke-width="3" fill="none" stroke-linecap="round"/></svg>`;},
+ prisma:()=>{const g=gid();return `<svg viewBox="0 0 120 120"><defs><linearGradient id="${g}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff8ad1"/><stop offset=".5" stop-color="#a98bff"/><stop offset="1" stop-color="#6fd0ff"/></linearGradient></defs><path d="M60 14 L94 50 L60 106 L26 50 Z" fill="url(#${g})" stroke="#fff" stroke-width="1.5"/><path d="M26 50 L94 50 M60 14 L60 106" stroke="#ffffff88" stroke-width="1.5"/>${EY(50,70,62,8)}${SMI(76,8)}</svg>`;}
+};
+function pic(id){const f=DRAWS[id];return f?f():DRAWS.gloubi();}
+
+/* ---- eggs ---- */
+const EGGS=[["basic","🥚","Œuf basique",400,{C:.6,R:.27,E:.1,L:.028,S:.002}],["gold","🥇","Œuf doré",25000,{C:.3,R:.4,E:.2,L:.085,S:.015}],["void","🌌","Œuf du Vide",2e6,{C:0,R:.18,E:.42,L:.3,S:.1}]];
+function rollR(w){let t=0;RORD.forEach(r=>t+=w[r]||0);let x=Math.random()*t;for(const r of RORD){x-=(w[r]||0);if(x<=0)return r;}return "C";}
+function randBrainrot(w){const r=rollR(w);const pool=BR.filter(b=>b[2]===r);return pool[Math.floor(Math.random()*pool.length)][0];}
+
+/* ---- AI bases ---- */
+const AINAMES=[["⚡","Storm"],["🔥","Tibo"],["🎮","NoxGamer"],["📸","Lila"],["🌟","Kyzo"],["🚀","Vex"],["🎯","Mako"],["🦄","Nova"]];
+function AI(){ if(!S.ai){ S.ai=AINAMES.map((a,i)=>{ const n=3+(i<4?1:0); const sl=[]; const w={C:.4,R:.3,E:.2,L:.08,S:.02}; for(let j=0;j<n;j++) sl.push({id:randBrainrot(w),locked:Math.random()<.35}); return {e:a[0],n:a[1],slots:sl}; }); } return S.ai; }
+function aiRefill(a){ const w={C:.4,R:.3,E:.2,L:.08,S:.02}; a.slots.forEach(s=>{ if(!s.id){ s.id=randBrainrot(w); s.locked=Math.random()<.35; } }); }
+
+/* ---- economy ---- */
+function income(){ let s=0; S.slots.forEach(sl=>{ if(sl&&sl.id){ const b=byId(sl.id); if(b)s+=b[3]; } }); return s; }
+function netWorth(){ let v=S.cash; S.slots.forEach(sl=>{ if(sl&&sl.id)v+=brVal(sl.id); }); return v; }
+function freeSlot(){ return S.slots.findIndex(s=>!s||!s.id); }
+function addBrainrot(id){ const i=freeSlot(); if(i<0) return false; S.slots[i]={id,locked:false}; return true; }
+function capCost(){ return Math.floor(500*Math.pow(1.8,S.cap-4)); }
+function lockCost(id){ return Math.max(200,Math.floor(brVal(id)*0.3)); }
+
+/* ---- views ---- */
+let page="base";
+function render(){document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("on",b.dataset.p===page));
+ if(page==="base")viewBase();else if(page==="steal")viewSteal();else if(page==="eggs")viewEggs();else viewRank();}
+
+function balBar(){ return `<div class="bal"><div><div class="hint">Ton argent</div><div class="c money">💰 <span id="cashn">${fmt(S.cash)}</span></div></div><div style="text-align:right"><div class="hint">Revenu</div><b class="money" style="color:#7ef0ab">+${fmt(income())}/s</b></div></div>`; }
+
+function viewBase(){
+ while(S.slots.length<S.cap)S.slots.push(null);
+ let h=`<div class="wrap"><h1>🏠 Ma base</h1>${balBar()}<p class="hint">Tes brainrots sur les socles rapportent de l'argent. Mets un 🔒 cadenas sur les meilleurs pour que personne te les vole !</p><div class="slots">`;
+ S.slots.forEach((sl,i)=>{ if(sl&&sl.id){ const b=byId(sl.id); h+=`<div class="slot" data-slot="${i}">${sl.locked?'<div class="lock">🔒</div>':''}<div style="height:66px">${pic(sl.id)}</div><div class="nm">${b[1]} <span class="tag" style="background:${RAR[b[2]][1]}">${b[2]}</span></div><div class="inc">+${fmt(b[3])}/s</div><div class="ped"></div></div>`; } else { h+=`<div class="slot" data-empty="${i}"><div style="font-size:30px;opacity:.4">➕</div><div class="empty">Socle vide</div><div class="hint" style="font-size:11px">Ouvre un œuf</div><div class="ped"></div></div>`; } });
+ h+=`</div><button class="btn full" id="capup" style="margin-top:12px" ${S.cash<capCost()?'disabled':''}>➕ Agrandir la base (${S.cap} → ${S.cap+1} socles) · 💰 ${fmt(capCost())}</button>
+  <div class="hint" style="margin-top:8px;text-align:center">Brainrots volés : ${S.stolen} · perdus : ${S.lost}</div></div>`;
+ $("main").innerHTML=h;
+ document.querySelectorAll("[data-slot]").forEach(e=>e.onclick=()=>slotMenu(+e.dataset.slot));
+ document.querySelectorAll("[data-empty]").forEach(e=>e.onclick=()=>{page="eggs";render();});
+ $("capup").onclick=()=>{const c=capCost();if(S.cash<c)return;S.cash-=c;S.cap++;S.slots.push(null);save();viewBase();toast("➕ Base agrandie !");};
+}
+function slotMenu(i){ const sl=S.slots[i]; if(!sl||!sl.id)return; const b=byId(sl.id), lc=lockCost(sl.id);
+ openSheet(`${pic(sl.id)}<h3 style="text-align:center">${b[1]}</h3><p class="hint" style="text-align:center">${RAR[b[2]][0]} · +${fmt(b[3])}/s · valeur ${fmt(brVal(sl.id))} 💰</p>
+  ${sl.locked?`<button class="btn g full" id="unlock" style="margin-top:8px">🔓 Retirer le cadenas</button>`:`<button class="btn gold full" id="lock" style="margin-top:8px" ${S.cash<lc?'disabled':''}>🔒 Protéger · 💰 ${fmt(lc)}</button>`}
+  <button class="btn r full" id="sell" style="margin-top:8px">💵 Vendre (+${fmt(brVal(sl.id))})</button>
+  <button class="btn g full" id="cx" style="margin-top:8px">Fermer</button>`,()=>{
+   if($("lock"))$("lock").onclick=()=>{if(S.cash<lc)return;S.cash-=lc;sl.locked=true;save();closePop();viewBase();toast("🔒 Protégé !");};
+   if($("unlock"))$("unlock").onclick=()=>{sl.locked=false;save();closePop();viewBase();};
+   $("sell").onclick=()=>{S.cash+=brVal(sl.id);S.slots[i]=null;save();closePop();viewBase();toast("💵 Vendu");};
+   $("cx").onclick=closePop;});
+}
+
+function viewSteal(){
+ const ai=AI();
+ let h=`<div class="wrap"><h1>🌍 Voler</h1>${balBar()}<p class="hint">Va dans les bases des autres et <b>vole</b> leurs brainrots ! Ceux avec 🔒 sont protégés. Attention : voler peut énerver et ils peuvent se venger sur tes brainrots non protégés.</p>`;
+ ai.forEach((a,i)=>{ h+=`<div class="aibase"><div class="aihdr"><div class="av" style="font-size:22px">${a.e}</div><div class="grow"><div class="t">Base de ${a.n}</div><div class="d">${a.slots.filter(s=>s.id).length} brainrots</div></div></div><div class="mini">`+a.slots.map((s,j)=>s.id?`<div class="mitem" data-steal="${i}:${j}">${s.locked?'<div class="lk">🔒</div>':''}${pic(s.id)}<div class="mi">${byId(s.id)[2]}</div></div>`:'').join("")+`</div></div>`; });
+ h+=`</div>`; $("main").innerHTML=h;
+ document.querySelectorAll("[data-steal]").forEach(e=>e.onclick=()=>attemptSteal(e.dataset.steal));
+}
+function attemptSteal(key){ const [i,j]=key.split(":").map(Number); const a=AI()[i], s=a.slots[j]; if(!s||!s.id)return;
+ if(s.locked){ toast("🔒 Protégé, impossible à voler !"); return; }
+ if(freeSlot()<0){ toast("⚠️ Ta base est pleine ! Vends ou agrandis."); return; }
+ const b=byId(s.id);
+ if(Math.random()<0.75){ addBrainrot(s.id); S.stolen++; const stolenId=s.id; s.id=null; aiRefill(a);
+   // vengeance : 25% de voler un de tes brainrots NON protégés
+   let msg="🏃 Volé : "+b[1]+" ("+RAR[b[2]][0]+") !";
+   if(Math.random()<0.25){ const victims=S.slots.map((sl,k)=>({sl,k})).filter(x=>x.sl&&x.sl.id&&!x.sl.locked); if(victims.length){ const v=victims[rnd(0,victims.length-1)]; const vb=byId(v.sl.id); S.slots[v.k]=null; S.lost++; msg="🏃 Volé "+b[1]+" ! Mais "+a.n+" s'est vengé et t'a pris "+vb[1]+" 😤"; } }
+   save(); head(); toast(msg); viewSteal();
+ } else { s.id=null; aiRefill(a); save(); toast("❌ Raté ! "+a.n+" t'a repéré, le brainrot a filé."); viewSteal(); }
+}
+
+function viewEggs(){
+ let h=`<div class="wrap"><h1>🥚 Œufs</h1>${balBar()}<p class="hint">Achète des brainrots pour remplir ta base. ${freeSlot()<0?'<b style="color:#fca5a5">Ta base est pleine !</b>':''}</p>`;
+ EGGS.forEach(egg=>{ h+=`<div class="row"><div class="av" style="font-size:24px">${egg[1]}</div><div class="grow"><div class="t">${egg[2]}</div><div class="d">${RORD.map(r=>egg[4][r]>0?`<span style="color:${RAR[r][1]}">${(egg[4][r]*100).toFixed(egg[4][r]<.01?1:0)}%</span>`:null).filter(Boolean).join(" · ")}</div></div><button class="btn gold" data-egg="${egg[0]}" ${S.cash<egg[3]||freeSlot()<0?'disabled':''}>💰 ${fmt(egg[3])}</button></div>`; });
+ h+=`</div>`; $("main").innerHTML=h;
+ document.querySelectorAll("[data-egg]").forEach(b=>b.onclick=()=>{const egg=EGGS.find(e=>e[0]===b.dataset.egg);if(S.cash<egg[3]||freeSlot()<0)return;S.cash-=egg[3];const id=randBrainrot(egg[4]);addBrainrot(id);save();revealBR(id);});
+}
+function revealBR(id){ const b=byId(id), col=RAR[b[2]][1]; const ov=document.createElement("div");ov.className="reveal";ov.id="reveal";
+ ov.innerHTML=`${pic(id)}<div style="font-size:22px;font-weight:900">${b[1]}</div><div class="tag" style="background:${col};font-size:13px;padding:3px 12px">${RAR[b[2]][0]}</div><div class="hint">+${fmt(b[3])}/s · placé sur un socle</div><button class="btn" id="rok" style="margin-top:14px;padding:11px 30px">Super !</button>`;
+ $("app").appendChild(ov); $("rok").onclick=()=>{ov.remove();head();render();}; ov.onclick=e=>{if(e.target===ov){ov.remove();head();render();}};
+}
+
+function viewRank(){ const ai=AI(); const all=ai.map(a=>({e:a.e,n:a.n,v:a.slots.reduce((t,s)=>t+(s.id?brVal(s.id):0),0),me:false})); all.push({e:"👑",n:"Toi",v:netWorth(),me:true}); all.sort((x,y)=>y.v-x.v); const rk=all.findIndex(x=>x.me)+1;
+ let h=`<div class="wrap"><h1>🏆 Classement</h1><p class="hint">Valeur de ta base (argent + brainrots). Tu es <b>#${rk}</b> sur ${all.length}.</p><div class="card" style="background:var(--card);border-radius:16px;padding:4px 12px">`;
+ all.forEach((x,i)=>{ h+=`<div class="lbrow ${x.me?'me':''}"><div class="rk" style="${i<3?'color:#f5c84b':''}">${i+1}</div><div class="av" style="font-size:20px">${x.e}</div><div class="grow"><div class="t">${x.n}</div></div><b class="money">${fmt(x.v)} 💰</b></div>`; });
+ h+=`</div></div>`; $("main").innerHTML=h;
+}
+
+function head(){ const c=$("cashn"); if(c)c.textContent=fmt(S.cash); }
+
+function buildNav(){const items=[["base","🏠","Ma base"],["steal","🌍","Voler"],["eggs","🥚","Œufs"],["rank","🏆","Rang"]];
+ $("nav").innerHTML=items.map(it=>`<button data-p="${it[0]}"><span class="e">${it[1]}</span>${it[2]}</button>`).join("");
+ document.querySelectorAll("#nav button").forEach(b=>b.onclick=()=>{page=b.dataset.p;render();$("main").scrollTop=0;});}
+
+$("gear").onclick=()=>{openSheet(`<h3>⚙️ Panel admin</h3><div class="hint">Fausse monnaie du jeu.</div><div class="qty">${[1e4,1e6,1e9].map(a=>`<button data-give="${a}">+${fmt(a)}</button>`).join("")}</div><div class="qty"><button data-cap="1">➕ +5 socles</button><button data-sec="1">🎁 Donner un Secret</button></div><button class="btn r full" id="adreset" style="margin-top:8px">🗑️ Réinitialiser</button><button class="btn g full" id="adclose" style="margin-top:8px">Fermer</button>`,()=>{
+  document.querySelectorAll("[data-give]").forEach(b=>b.onclick=()=>{S.cash+=+b.dataset.give;save();render();toast("+"+fmt(+b.dataset.give));});
+  $("[data-cap]")&&(document.querySelector("[data-cap]").onclick=()=>{S.cap+=5;for(let k=0;k<5;k++)S.slots.push(null);save();render();toast("➕ +5 socles");});
+  document.querySelector("[data-sec]").onclick=()=>{const sec=BR.filter(b=>b[2]==="S");const id=sec[rnd(0,sec.length-1)][0];if(addBrainrot(id)){save();render();toast("🎁 "+byId(id)[1]+" ajouté");}else toast("Base pleine");};
+  $("adreset").onclick=()=>{if(confirm("Tout réinitialiser ?")){localStorage.removeItem(SAVE);location.reload();}};
+  $("adclose").onclick=closePop;});};
+$("reset").onclick=()=>{if(confirm("⚠️ Reset data : argent et brainrots effacés. Continuer ?")){localStorage.removeItem(SAVE);location.reload();}};
+
+function openSheet(html,bind){closePop();const o=document.createElement("div");o.className="overlay";o.id="ov";o.innerHTML=`<div class="sheet">${html}</div>`;o.onclick=e=>{if(e.target===o)closePop();};$("app").appendChild(o);if(bind)bind();}
+function closePop(){const o=$("ov");if(o)o.remove();}
+let tt;function toast(m){const t=$("toast");t.textContent=m;t.classList.add("on");clearTimeout(tt);tt=setTimeout(()=>t.classList.remove("on"),2000);}
+
+setInterval(()=>{S.cash+=income();save();head();},1000);
+
+load();if(S.slots.every(s=>!s||!s.id)){addBrainrot("gloubi");}buildNav();render();
+</script>
+</body>
+</html>
