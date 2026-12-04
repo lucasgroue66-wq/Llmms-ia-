@@ -155,6 +155,7 @@ Règles :
 - Si on te donne un message de ${me}, chaque membre RÉPOND VRAIMENT à ce qu'il dit : il répond à ses questions avec une vraie réponse, donne son avis, rebondit sur le sujet, pose une question en retour. Jamais une réponse vide du genre « mdr », « oe », « grave » toute seule.
 - Les membres peuvent se répondre entre eux. Pas deux messages pareils. Peu d'emojis (0 ou 1).
 - Reste gentil : pas d'insultes, rien de choquant.
+Ils sont intelligents : ils répondent pour de vrai, se souviennent de la discussion, donnent leur avis, posent des questions.
 Format OBLIGATOIRE : une ligne par membre, « Nom: message », rien d'autre.`;
 const gemDead = new Map();
 async function gemModels() {
@@ -338,11 +339,38 @@ const H = {
     if (b.sim) {
       const names = (Array.isArray(b.sim.names) ? b.sim.names : []).map(n => str(n, 32).replace(/[:\n]/g, "").trim()).filter(Boolean).slice(0, 4);
       if (!names.length) throw bad("personne pour répondre");
-      const hist = (Array.isArray(b.hist) ? b.hist : []).slice(-12).map(h => str(h, 400)).join("\n");
-      const ask = (hist ? "Derniers messages du salon #" + str(b.sim.ch, 40) + " :\n" + hist + "\n\n" : "") + (b.q ? "Nouveau message de " + a.p.name + " : « " + str(b.q, 800) + " »\n" : "") + (b.sim.topic ? "Contexte : " + str(b.sim.topic, 300) + "\n" : "") + "Fais parler : " + names.join(", ") + ".";
-      const out = await askAI([{ role: "user", content: ask }], SIM(a.p.name, str(b.sim.srv, 40) || "le serveur"));
-      const lines = out.split("\n").map(l => /^\s*\**([^:*]{1,32})\**\s*:\s*(.+)$/.exec(l)).filter(Boolean).map(m => ({ n: m[1].trim(), x: str(m[2].trim().replace(/^[«"]\s*|\s*[»"]$/g, ""), 300) })).filter(l => names.some(n => n.toLowerCase() === l.n.toLowerCase()));
-      return { lines };
+      const bios = b.sim.bios && typeof b.sim.bios === "object" ? b.sim.bios : {};
+      const who = n => { const bi = str(bios[n], 160).trim(); return n + (bi ? " (" + bi + ")" : ""); };
+      const me = a.p.name, clean = t => str(String(t || "").trim().replace(/^\s*\**[^:\n*]{1,32}\**\s*:\s*/, "").replace(/^[«"“]\s*|\s*[»"”]$/g, "").trim(), 400);
+      const h2 = (Array.isArray(b.hist2) ? b.hist2 : []).slice(-24).map(h => ({ a: str(h?.a, 32), x: str(h?.x, 500) })).filter(h => h.x);
+      // MP ou une seule personne : une vraie conversation, l'IA joue ce membre
+      if (names.length === 1) {
+        const n = names[0];
+        const sys = `Tu es ${who(n)}, un vrai pote de ${me} sur Venscord, une appli de chat entre jeunes joueurs français.
+Tu parles comme un vrai ado français dans un chat : naturel, familier (wesh, frérot, grave, jsp…) mais compréhensible, avec ta propre personnalité.
+Tu es intelligent et attentif : tu réponds VRAIMENT à ce que ${me} vient de dire, tu tiens compte de toute la conversation, tu te souviens de ce qui a été dit, tu rebondis, tu donnes ton avis et parfois tu poses une question pour relancer.
+Si ${me} répond juste « non », « jsp », « oe »… tu réagis à ça par rapport à ce que TU venais de dire (ex. il dit non à ta proposition → tu demandes pourquoi ou tu proposes autre chose).
+Messages courts comme dans un chat : 1 à 3 phrases, 0 ou 1 emoji. Jamais une réponse vide du genre « mdr » ou « grave » toute seule. Pas d'insultes, rien de choquant.
+${b.sim.topic ? "Contexte : " + str(b.sim.topic, 300) + "\n" : ""}Écris UNIQUEMENT ton message, sans ton nom devant.`;
+        const turns = []; for (const h of h2) { const role = h.a === n ? "assistant" : "user"; const content = role === "assistant" ? h.x : h.a + " : " + h.x; if (turns.length && turns.at(-1).role === role) turns.at(-1).content += "\n" + content; else turns.push({ role, content }); }
+        if (b.q) { const c = me + " : " + str(b.q, 800); if (turns.length && turns.at(-1).role === "user") turns.at(-1).content += "\n" + c; else turns.push({ role: "user", content: c }); }
+        if (!turns.length || turns[0].role !== "user") turns.unshift({ role: "user", content: "(début de la discussion)" });
+        if (turns.at(-1).role !== "user") turns.push({ role: "user", content: "(continue la discussion naturellement)" });
+        const x = clean((await askAI(turns, sys)).split(/\n{2,}/)[0]);
+        if (!x) throw new Err(503, "réponse vide");
+        return { lines: [{ n, x }] };
+      }
+      const hist = h2.length ? h2.map(h => h.a + " : " + h.x).join("\n") : (Array.isArray(b.hist) ? b.hist : []).slice(-12).map(h => str(h, 400)).join("\n");
+      const ask = (hist ? "Derniers messages du salon #" + str(b.sim.ch, 40) + " :\n" + hist + "\n\n" : "") + (b.q ? "Nouveau message de " + me + " : « " + str(b.q, 800) + " »\n" : "") + (b.sim.topic ? "Contexte : " + str(b.sim.topic, 300) + "\n" : "") + "Membres à faire parler : " + names.map(who).join(", ") + ".";
+      const out = await askAI([{ role: "user", content: ask }], SIM(me, str(b.sim.srv, 40) || "le serveur"));
+      const lines = [], left = [...names], loose = [];
+      for (const l of out.split("\n").map(x => x.trim()).filter(Boolean)) {
+        const m = /^\s*\**([^:*\n]{1,40})\**\s*:\s*(.+)$/.exec(l);
+        const nm = m && left.find(n => m[1].toLowerCase().includes(n.toLowerCase()) || n.toLowerCase().startsWith(m[1].trim().toLowerCase()));
+        if (nm) { lines.push({ n: nm, x: clean(m[2]) }); left.splice(left.indexOf(nm), 1); } else loose.push(clean(l));
+      }
+      for (const x of loose) { if (!left.length) break; if (x.length > 1) lines.push({ n: left.shift(), x }); }
+      return { lines: lines.filter(l => l.x) };
     }
     const q = str(b.q, 1500).trim(); if (!q) throw bad("pose une question");
     const hist = (Array.isArray(b.hist) ? b.hist : []).slice(-12).map(h => ({ role: h.role === "assistant" ? "assistant" : "user", content: str(h.content, 600) }));

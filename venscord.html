@@ -1756,8 +1756,11 @@ function simHist(c){return boxOf(c).filter(m=>!m.del&&!m.eph&&(m.x||m.et)).slice
 async function simAI(c,names,q,topic){
  if(!canNet||Date.now()<simOffUntil||!(await ensureAcc(1)))return null;
  const sv=c.s&&S.servers.find(x=>x.id===c.s),ch=sv?.channels.find(x=>x.id===c.c);
- simBusy++;try{for(let k=0;k<2;k++){try{const r=await api('ai',{q,hist:simHist(c),sim:{names,srv:sv?.name||'messages privés',ch:ch?.name||'',topic}});if(r.lines?.length)return r.lines}catch(e){log('IA membres : '+e.message);if(e.status===429){simOffUntil=Date.now()+3600000;return null}if(e.status===401||e.status===400)return null}}return null}finally{simBusy--}}
-const lineFor=(lines,w)=>lines?.find(l=>l.n.toLowerCase()===dn(w).toLowerCase())?.x;
+ const bx=boxOf(c).filter(m=>!m.del&&!m.eph&&(m.x||m.et||m.vo||m.img||m.st||m.gif));if(q&&bx.length&&bx.at(-1).a==='me')bx.pop();
+ const hist2=bx.slice(-24).map(m=>({a:dn(m.a),x:((m.x||m.et||'')+(m.e&&!m.x?' — '+m.e:'')).slice(0,400)||(m.vo?'[message vocal]':m.img?'[photo]':m.st?'[sticker]':m.gif?'[GIF]':'')}));
+ const bios={};names.forEach(n=>{const id=Object.keys(S.users).find(k=>dn(k)===n),u=id&&U(id);if(u)bios[n]=[u.bio,u.game?'joue à '+u.game:'',u.cs].filter(Boolean).join(', ')});
+ simBusy++;try{for(let k=0;k<3;k++){if(k)await new Promise(r=>setTimeout(r,1500*k));try{const r=await api('ai',{q,hist:simHist(c),hist2,sim:{names,bios,srv:sv?.name||'messages privés',ch:ch?.name||'',topic}});if(r.lines?.length)return r.lines}catch(e){log('IA membres : '+e.message);if(e.status===429){simOffUntil=Date.now()+3600000;return null}if(e.status===401||e.status===400)return null}}return null}finally{simBusy--}}
+const lineFor=(lines,w)=>lines?.find(l=>l.n.toLowerCase()===dn(w).toLowerCase())?.x||(lines?.length===1&&lines[0].n.toLowerCase().startsWith(dn(w).toLowerCase().slice(0,4))?lines[0].x:undefined);
 async function simReply(keep,who,v,sv,myId){
  const t0=Date.now(),lines=await simAI(keep,who.map(dn),v);
  const used=new Set(),out=who.map(w=>{let x=lineFor(lines,w);if(!x){x=ctxReply(v,sv,w,keep,used);}used.add(x);return [w,x]}),wait=Math.max(0,1100-(Date.now()-t0));
