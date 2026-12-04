@@ -101,6 +101,7 @@ async function cleanMsg(m) {
   if (m.x) o.x = str(m.x, 2000);
   if (/^[a-z0-9]{4,14}$/.test(m.rp || "")) o.rp = m.rp;
   if (m.fw) o.fw = str(m.fw, 60);
+  if (m.sil) o.sil = 1;
   if (m.img) o.img = await media(m.img);
   if (Array.isArray(m.imgs)) o.imgs = await Promise.all(m.imgs.slice(0, 4).map(v => media(v)));
   if (m.gif) o.gif = await media(m.gif, 2600000);
@@ -239,15 +240,20 @@ const H = {
     const ch = {};
     for (let i = 0; i < subs.length; i++) {
       const s = subs[i], sq = base[3 + i] | 0; ch[s.ck] = { sq, msgs: [] };
+      await canUse(s.ck, a);
       if (sq > (s.since | 0)) {
-        await canUse(s.ck, a);
         const flat = await one(["HGETALL", P + "mh:" + s.ck]) || [];
         for (let k = 1; k < flat.length; k += 2) { const m = J(flat[k]); if (m && m.u > (s.since | 0)) ch[s.ck].msgs.push(m); }
       }
     }
+    if (subs.length) {
+      const ex = await kv(subs.flatMap(s => { const d = /^d:([^:]+):([^:]+)$/.exec(s.ck); const other = d && (d[1] === a.id ? d[2] : d[1]); return [["HGETALL", P + "ty:" + s.ck], ...(d ? [["HSET", P + "rd:" + s.ck, a.id, String(ch[s.ck].sq)], ["HGET", P + "rd:" + s.ck, other]] : [])]; }));
+      let k = 0; for (const s of subs) { const fl = ex[k++] || [], ty = []; for (let i = 0; i < fl.length; i += 2) if (fl[i] !== a.id && now - (+fl[i + 1]) < 6000) ty.push(fl[i]); ch[s.ck].ty = ty; if (s.ck.startsWith("d:")) { k++; ch[s.ck].rd = +(ex[k++] || 0); } }
+    }
     const dmi = {}; const f = base[2] || []; for (let k = 0; k < f.length; k += 2) dmi[f[k]] = f[k + 1] | 0;
     return { on: base[1] || [], dmi, ch, now };
   },
+  async typ(b) { const a = await auth(b); await canUse(b.ck, a); await kv([["HSET", P + "ty:" + b.ck, a.id, String(Date.now())], ["EXPIRE", P + "ty:" + b.ck, 30]]); return { ok: true }; },
   async post(b) {
     const a = await auth(b); const where = await canUse(b.ck, a);
     const n = await one(["INCR", P + "rl:" + a.id + ":" + (Date.now() / 10000 | 0)]);
