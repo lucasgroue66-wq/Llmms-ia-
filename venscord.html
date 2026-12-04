@@ -524,7 +524,7 @@ const audit=(sv,x)=>{(sv.audit=sv.audit||[]).unshift({t:Date.now(),x});if(sv.aud
 const lvlOf=xp=>Math.floor(Math.sqrt(xp/100));
 const hasNitro=()=>(S.nitro||0)>Date.now();
 const automodHit=(sv,x)=>sv?.automod?.on&&x&&sv.automod.words.some(w=>w&&x.toLowerCase().includes(w.toLowerCase()));
-function welcomeMsg(sv,u){if(!sv.welcome?.on)return;pushTo({k:'srv',s:sv.id,c:sv.welcome.ch},{id:uid(),a:'welcomebot',t:Date.now(),x:'',et:'👋 Nouveau membre',e:sv.welcome.msg.replace(/\{user\}/g,'@'+dn(u)).replace(/\{server\}/g,sv.name).replace(/\{count\}/g,memCount(sv).toLocaleString('fr-FR')),ec:'#3ddc97'})}
+function welcomeMsg(sv,u){if(!sv.welcome?.on)return;pushTo({k:'srv',s:sv.id,c:sv.welcome.ch},{id:uid(),a:'welcomebot',t:Date.now(),x:'',wave:u,et:'👋 Nouveau membre',e:sv.welcome.msg.replace(/\{user\}/g,'@'+dn(u)).replace(/\{server\}/g,sv.name).replace(/\{count\}/g,memCount(sv).toLocaleString('fr-FR')),ec:'#3ddc97'})}
 function openTicket(sv,u,reason,detail){
  sv.tkn=(sv.tkn||0)+1;const id=uid(),num=String(sv.tkn).padStart(4,'0'),ch={id:uid(),name:'ticket-'+num,t:'text',cat:'Tickets',tk:id};
  sv.channels.push(ch);const t={id,u,reason,st:'open',ch:ch.id,n:num,t:Date.now(),claim:null};(sv.tickets=sv.tickets||[]).push(t);
@@ -651,9 +651,10 @@ function pushTo(c,m){
  if(m.a==='me'&&!m.x&&(m.vo||m.img||m.imgs)&&!liveKey(c))setTimeout(()=>simTrigger({...c},m.vo?'[message vocal de '+m.vo+' s : tu ne peux pas savoir ce qu\'il dit]':'[il envoie une photo]',m.id),400);
  {const lk=liveKey(c);if(lk&&m.a==='me'&&!m._l&&!m.eph&&!(m.x&&m.x.startsWith('/')&&!/^\/ia\b/i.test(m.x)))liveSend(lk,m,{...c})}
  const here=view==='chat'&&ckey(ctx)===ckey(c),sv=c.s&&S.servers.find(x=>x.id===c.s);
- if(m.a!=='me'&&!S.blocked[m.a]&&mentionsMe(m.x||m.e,sv)){(S.inbox=S.inbox||[]).unshift({t:Date.now(),a:m.a,x:(m.x||m.e||'').slice(0,120),c:{...c}});if(S.inbox.length>50)S.inbox.pop()}
+ if(m.a!=='me'&&!S.blocked[m.a]&&(mentionsMe(m.x||m.e,sv)||(m.rp&&!m.nm&&bx.some(x=>x.id===m.rp&&x.a==='me')))){(S.inbox=S.inbox||[]).unshift({t:Date.now(),a:m.a,x:(m.x||m.e||'').slice(0,120),c:{...c}});if(S.inbox.length>50)S.inbox.pop()}
  if(m.a!=='me'&&!here&&!S.blocked[m.a]&&c.c){S.cun=S.cun||{};S.cun[c.c]=(S.cun[c.c]||0)+1}
  if(m.a!=='me'&&!here&&!S.blocked[m.a]){const k=c.k==='dm'?'dm':c.s,nt=c.k==='dm'?'all':(S.notif?.[c.s]||'mentions');if(!S.cmute?.[c.c]&&nt!=='none'&&(c.k==='dm'||nt==='all'||mentionsMe(m.x||m.e,sv))){S.unread[k]=(S.unread[k]||0)+1;if(S.ui?.snd)beep(880,.08)}}
+ if(here&&confWords(m.x))confetti();
  save();if(view==='home')renderHome();
 }
 const onlyEmo=x=>/^(\p{Extended_Pictographic}|\s|‍|️)+$/u.test(x||'');
@@ -676,7 +677,7 @@ const DICT={wesh:'hey',ça:'how',va:'are you',oe:'yeah',et:'and',toi:'you',bien:
 const trad=x=>x.split(/\s+/).map(w=>DICT[w.toLowerCase()]??w).join(' ');
 const pollH=m=>{const p=m.poll,tot=p.o.reduce((a,o)=>a+o.v.length,0);return `<div class="poll"><b>📊 ${esc(p.q)}</b>${p.o.map((o,i)=>{const pc=tot?Math.round(o.v.length/tot*100):0;return `<button class="popt ${o.v.includes('me')?'on':''}" data-act="vote" data-m="${m.id}" data-i="${i}"><i style="width:${pc}%"></i><span>${esc(o.t)} — ${o.v.length} (${pc} %)</span></button>`}).join('')}<small style="color:var(--mute);display:block;margin-top:6px">${tot} vote${tot>1?'s':''} · touche une option pour voter</small></div>`};
 function renderBar(){
- const m=(replyTo||editId)&&box().find(x=>x.id===(replyTo||editId));
+ const m=(replyTo||editId)&&box().find(x=>x.id===(replyTo||editId));if(!replyTo)replyPing=1;
  $('#rbar').innerHTML=m?`<div><span>${editId?'Modification du message':'Réponse à <b>'+esc(dn(m.a))+'</b> : '+esc((m.x||m.e||'').slice(0,40))}</span><button class="ib" style="width:34px;height:34px" data-act="cancelBar" aria-label="Annuler">✕</button></div>`:'';
 }
 function renderChat(){
@@ -687,13 +688,14 @@ function renderChat(){
  $('#memBtn').hidden=isDm;
  const all=box(),list=all.filter(m=>!m.del||P('logger'));
  const welcome=pm?`<div class="welcome"><h2>🧵 ${esc(pm.th.n)}</h2><p>Fil créé à partir du message de ${esc(dn(pm.a))} : « ${esc((pm.x||pm.e||'').slice(0,80))} »</p></div>`:isDm?`<div class="welcome">${avatar(ctx.u,64)}<h2 style="margin-top:8px">${esc(dn(ctx.u))}</h2><p>${U(ctx.u).grp?'Groupe avec '+U(ctx.u).grp.map(x=>esc(dn(x))).join(', '):'Début de ta conversation avec @'+esc(U(ctx.u).user)}.</p></div>`:`<div class="welcome"><h2>Bienvenue dans #${esc(c?.name)} !</h2><p>${c?.topic?esc(c.topic):'C\'est le début du salon'+(c?.t==='news'?' d\'annonces':'')+'.'}${c?.slow?' · 🐢 Mode lent '+c.slow+' s':''}</p></div>`;
- const one=m=>{
+ const one=(m,g)=>{
+  if(m.sys)return `<div class="sysm">${esc(m.sys)} <small>${new Date(m.t).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})}</small></div>`;
   if(S.blocked[m.a])return `<p style="color:var(--mute);font-size:13px;margin:0 0 12px 48px">1 message d'un utilisateur bloqué</p>`;
-  const tm=new Date(m.t).toLocaleTimeString('fr-FR',P('secs')?{}:{hour:'2-digit',minute:'2-digit'});
+  const tm=new Date(m.t).toLocaleTimeString(S.ui?.h12?'en-US':'fr-FR',{...(P('secs')?{}:{hour:'2-digit',minute:'2-digit'}),...(S.ui?.h12?{hour12:true}:{})});
   const rp=m.rp&&all.find(x=>x.id===m.rp),hl=m.a!=='me'&&mentionsMe(m.x||m.e,s),url=firstUrl(m.x);
-  return `<div class="m ${m.del?'del':''} ${hl?'hl':''}">${avatar(m.a,38)}<div style="flex:1">
+  return `<div class="m ${m.del?'del':''} ${hl?'hl':''} ${g&&!S.ui?.nogrp?'grp':''} ${selMode&&selIds.has(m.id)?'sel':''}">${avatar(m.a,38)}<div style="flex:1">
    ${m.fw?`<div class="rq">↪ Transféré de ${esc(m.fw)}</div>`:''}
-   ${rp?`<div class="rq">↱ <b>${esc(dn(rp.a))}</b> ${esc((rp.x||rp.e||(rp.img?'Image':rp.st?'Sticker':rp.gif?'GIF':rp.poll?'Sondage':'')).slice(0,60))}</div>`:''}
+   ${m.rp&&!rp?'<div class="rq">↱ <i>Message d\'origine supprimé</i></div>':''}${rp?`<div class="rq">↱ <b>${esc(dn(rp.a))}</b> ${esc((rp.x||rp.e||(rp.img?'Image':rp.st?'Sticker':rp.gif?'GIF':rp.poll?'Sondage':'')).slice(0,60))}</div>`:''}
    <div>${!m.del?`<button class="mm" data-act="msgMenu" data-m="${m.id}" aria-label="Actions sur le message">⋯</button>`:''}<span class="n" data-act="profile" data-u="${m.a}">${nameHtml(m.a,s)}</span><span class="t">${tm}${m.del?' · supprimé':''}${m.sil?' · 🔕':''}${m.fail?' · <span style="color:var(--bad)">pas envoyé</span>':''}</span>${m.pin?' <span class="pinI" title="Épinglé">📌</span>':''}</div>
    ${m.x?`<div class="x ${P('bigemo')&&onlyEmo(m.x)?'big':''}">${fmtText(m.x,s)}${m.ed?' <span class="ed">(modifié)</span>':''}</div>`:''}
    ${url?linkPrev(url):''}
@@ -708,6 +710,7 @@ function renderChat(){
    ${m.eph?`<div class="eph">👁 Seul·e toi peux voir ça · <button data-act="dismiss" data-m="${m.id}">Ignorer</button></div>`:''}
    ${m.st?stkHtml(stkById(m.st))||'<i style="color:var(--mute)">Sticker supprimé</i>':''}
    ${m.poll?pollH(m):''}
+   ${m.wave&&m.wave!=='me'?`<button class="sm wave" data-act="waveHi" data-m="${m.id}">👋 Dis bonjour à ${esc(dn(m.wave))}</button>`:''}
    ${m.tkp?`<button class="btn" style="max-width:280px" data-act="tkNew" data-s="${s?.id||''}">🎫 Ouvrir un ticket</button>`:''}
    ${m.tkc&&s?tkBtns(s,m.tkc):''}
    ${m.tr?`<div class="tr">${esc(m.tr)}</div>`:''}
@@ -715,7 +718,7 @@ function renderChat(){
    ${S.adv.on&&S.adv.dev?`<div class="id">ID ${esc(m.id)}</div>`:''}
   </div></div>`};
  let prevDay='';const mu=S.mu?.[key];
- $('#msgs').innerHTML=welcome+list.map(m=>{const d=new Date(m.t),dk=d.toDateString();let sep='';if(dk!==prevDay){prevDay=dk;const td=new Date(),y=new Date(Date.now()-864e5);sep=`<div class="dsep">${dk===td.toDateString()?'Aujourd\'hui':dk===y.toDateString()?'Hier':d.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'})}</div>`}return sep+(m.id===mu?'<div class="dsep new">NOUVEAUX MESSAGES</div>':'')+one(m)}).join('');
+ $('#msgs').innerHTML=welcome+list.map((m,i)=>{const d=new Date(m.t),dk=d.toDateString();let sep='';if(dk!==prevDay){prevDay=dk;const td=new Date(),y=new Date(Date.now()-864e5);sep=`<div class="dsep">${dk===td.toDateString()?'Aujourd\'hui':dk===y.toDateString()?'Hier':d.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'})}</div>`}const pv=list[i-1],g=!sep&&m.id!==mu&&pv&&!pv.sys&&!m.sys&&pv.a===m.a&&m.t-pv.t<300000&&!m.rp&&!m.fw&&!m.et&&!pv.del&&!m.del;return sep+(m.id===mu?'<div class="dsep new">NOUVEAUX MESSAGES</div>':'')+one(m,g)}).join('');
  const cmds=chanBots().flatMap(b=>U(b).cmds.map(c=>c[0]));lastCmds=[...new Set(cmds)];
  $('#hint').innerHTML=lastCmds.slice(0,14).map(c=>`<button data-act="hint" data-c="${esc(c)}">${esc(c)}</button>`).join('');
  $('#inp').placeholder=isDm?'Message @'+dn(ctx.u):'Envoyer un message dans #'+(c?.name||'');
@@ -790,7 +793,7 @@ function send(v){
  if(S.drafts)delete S.drafts[ckey(keep)];
  if(automodHit(sv,v)){audit(sv,'AutoMod a bloqué un message de '+dn('me'));save();return toast('🛡 AutoMod a bloqué ton message')}
  if(chn?.slow&&!isStaff(sv)){const last=boxOf(keep).filter(m=>m.a==='me').slice(-1)[0];if(last&&Date.now()-last.t<chn.slow*1000)return toast('🐢 Mode lent : attends encore '+Math.ceil((chn.slow*1000-(Date.now()-last.t))/1000)+' s')}
- const myId=uid();pushTo(keep,{id:myId,a:'me',t:Date.now(),x:v,...(replyTo?{rp:replyTo}:{}),...(silentNext?(silentNext=0,{sil:1}):{})});if(sv&&!sv.live&&S.sim.rx&&isStaff(sv)&&(chn?.t==='news'||/@(everyone|here)\b/.test(v)))annReact(keep,myId,sv);if(/@(everyone|here)\b/.test(v)&&sv&&!isStaff(sv))toast('@everyone ne notifie que si tu es staff');replyTo=null;log('message envoyé');
+ const myId=uid();pushTo(keep,{id:myId,a:'me',t:Date.now(),x:v,...(replyTo?{rp:replyTo,...(replyPing?{}:{nm:1})}:{}),...(silentNext?(silentNext=0,{sil:1}):{})});if(sv&&!sv.live&&S.sim.rx&&isStaff(sv)&&(chn?.t==='news'||/@(everyone|here)\b/.test(v)))annReact(keep,myId,sv);if(/@(everyone|here)\b/.test(v)&&sv&&!isStaff(sv))toast('@everyone ne notifie que si tu es staff');replyTo=null;log('message envoyé');
  S.coins+=2;S.q.msg++;S.stats=S.stats||{msg:0};S.stats.msg++;
  if(sv&&!v.startsWith('/')){sv.xp=sv.xp||{};const before=lvlOf(sv.xp.me||0);sv.xp.me=(sv.xp.me||0)+15+(Math.random()*10|0);const after=lvlOf(sv.xp.me);if(after>before&&sv.members.includes('llmmsbot'))setTimeout(()=>{pushTo(keep,{id:uid(),a:'llmmsbot',t:Date.now(),x:'🎉 GG @'+S.me.name+', tu passes niveau '+after+' !'});if(view==='chat')renderChat()},400)}
  if(/^\/ia\b/i.test(v)||(!v.startsWith('/')&&/(^|\s)@(ia|llmms ?ia)(?![\p{L}\d_])/iu.test(v))){aiAsk(keep,v.replace(/^\/ia\s*/i,'').trim(),myId);return renderChat()}
@@ -847,7 +850,7 @@ function renderMe(){
  <div class="tabs">${[['main','Principal'],['act','Activité'],['wish','Liste de souhaits']].map(([k,l])=>`<button class="${meTab===k?'on':''}" data-act="meTab" data-t="${k}">${l}</button>`).join('')}</div>
  ${tab}
  <div class="qbar4"><button data-act="shopTab" data-t="quests"><b>🎯</b>Quêtes</button><button data-act="shopTab" data-t="deco"><b>🛍</b>Boutique</button><button data-act="shopTab" data-t="nitro"><b>💎</b>Nitro</button><button data-act="settings"><b>⚙</b>Paramètres</button></div>
- <div class="rxs" style="margin:0 0 12px"><button class="sm" data-act="recap">🎉 Mon récap</button><button class="sm" data-act="install">📲 Installer l'appli</button></div>
+ <div class="rxs" style="margin:0 0 12px"><button class="sm" data-act="recap">🎉 Mon récap</button><button class="sm" data-act="chatUi">💬 Affichage</button><button class="sm" data-act="news">✨ Nouveautés</button><button class="sm" data-act="install">📲 Installer l'appli</button></div>
  <p class="empty" style="font-size:12px;padding:6px">Venscord est un projet perso. Il n'est pas lié à Discord ni à Vencord.</p>`;
  if(!S.tipBadges)setTimeout(()=>{if(S.tipBadges||view!=='me'||$('#shade').classList.contains('on'))return;S.tipBadges=1;save();open(`<div style="display:flex;justify-content:center;gap:8px;margin:6px 0 12px">${['🎮','🗡️','🖥️'].map(e=>`<span style="width:52px;height:52px;border-radius:14px;background:linear-gradient(135deg,#7c5cff,#c026d3);display:grid;place-items:center;font-size:26px">${e}</span>`).join('')}</div><h2 style="margin:0 0 6px">Personnalise ton profil</h2><p style="color:var(--mute);margin:0 0 14px">Masque ou réorganise tes badges, et ajoute des décorations, effets, cadres et plaques avec tes Orbs !</p><button class="btn" data-act="tipGo">Vas-y, essaie !</button>`,{center:1})},700)
 }
@@ -1626,7 +1629,7 @@ function liveMerge(c,list){
  for(const m of list){const lm=fromR(m),i=bx.findIndex(x=>x.id===m.id);
   if(i>=0){bx[i]={...lm,...(bx[i].tr?{tr:bx[i].tr}:{})};continue}
   bx.push(lm);if(lm.a==='me')continue;
-  const ment=mentionsMe(lm.x,sv),recent=lm.t>BOOT-60000;
+  const ment=mentionsMe(lm.x,sv)||(!!lm.rp&&!lm.nm&&bx.some(x=>x.id===lm.rp&&x.a==='me')),recent=lm.t>BOOT-60000;
   if(lm.sil)continue;
   if(ment&&recent){(S.inbox=S.inbox||[]).unshift({t:Date.now(),a:lm.a,x:(lm.x||'').slice(0,120),c:{...c}});if(S.inbox.length>50)S.inbox.pop()}
   if(!here&&c.c){S.cun=S.cun||{};S.cun[c.c]=(S.cun[c.c]||0)+1}
@@ -1886,7 +1889,9 @@ function fmtTs(sec,f){const d=new Date(sec*1000);if(isNaN(d))return '';if(f==='R
 let liveTy={},liveRead={},typT=0;
 document.addEventListener('input',e=>{if(e.target.id!=='inp'||!ctx)return;const ck=liveKey(ctx);if(!ck||Date.now()-typT<3500||!e.target.value)return;typT=Date.now();api('typ',{ck}).catch(()=>{})});
 function afterChat(){
- $('#jump')?.classList.remove('on');const ck=ctx&&liveKey(ctx);if(!ck)return;
+ $('#jump')?.classList.remove('on');
+ $('#selbar').innerHTML=selMode?`<div class="selbar"><b style="flex:1;align-self:center">${selIds.size} sélectionné${selIds.size>1?'s':''}</b><button class="sm" data-act="selCopy">⧉ Copier</button><button class="sm no" data-act="selDel">🗑 Supprimer</button><button class="sm" data-act="selCancel">✕</button></div>`:'';
+ document.querySelectorAll('#msgs pre.cb').forEach(p=>{if(!p.querySelector('.cpy'))p.insertAdjacentHTML('beforeend','<button class="cpy" data-act="cpyCode">Copier</button>')});const ck=ctx&&liveKey(ctx);if(!ck)return;
  const ty=(liveTy[ck]||[]).map(id=>dn(LU(id)));if(ty.length&&!$('#typing').textContent.includes('LLMMS'))$('#typing').textContent=ty.slice(0,2).join(' et ')+(ty.length>1?' écrivent…':' est en train d\'écrire…');
  if(ctx.k==='dm'){const mine=[...box()].reverse().find(m=>m.a==='me'&&m._l);if(mine&&liveRead[ck]>=mine.u){const els=[...document.querySelectorAll('#msgs .m')],last=els.at(-1);if(last&&last.querySelector(`[data-m="${mine.id}"]`))last.insertAdjacentHTML('afterend','<div class="rd">✓ Vu</div>')}}
 }
@@ -1933,6 +1938,59 @@ function afterChat(){
  let bip=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();bip=e});
  ACT.install=()=>{if(bip){bip.prompt();bip=null;return}open(`<h2>📲 Installer Venscord</h2><p style="color:var(--mute)">Pour l'avoir comme une vraie appli sur ton écran d'accueil :</p><div class="list"><div class="row"><span class="ico"></span><span class="tx">iPhone (Safari)<small>Touche Partager ⬆️ puis « Sur l'écran d'accueil »</small></span></div><div class="row"><span class="ico">🤖</span><span class="tx">Android (Chrome)<small>Menu ⋮ puis « Installer l'application »</small></span></div></div>`)};
 }
+
+/* ========== PACK 3 : finitions du chat ========== */
+let replyPing=1,selMode=0,selIds=new Set();
+{
+ const css=document.createElement('style');css.textContent=`
+ .m.grp{margin-top:-12px}.m.grp>.av{visibility:hidden;height:0!important}.m.grp .n,.m.grp .t:not(:has(span)){display:none}
+ .app.noav .m>.av{display:none}.app.space .m{margin-bottom:22px}
+ .sysm{font-size:13px;color:var(--mute);margin:0 0 12px 4px}.sysm b{color:var(--ink)}
+ pre.cb{position:relative}.cpy{position:absolute;top:6px;right:6px;font-size:11px;background:var(--card);color:var(--ink);border-radius:6px;padding:3px 8px}
+ .cnt{font-size:11px;color:var(--mute);text-align:right;padding:0 16px}.cnt.bad{color:var(--bad)}
+ .m.sel{background:#7c5cff22;border-radius:10px}.selbar{display:flex;gap:8px;padding:8px 10px;background:var(--panel)}
+ .conf{position:fixed;inset:0;pointer-events:none;z-index:99;overflow:hidden}.conf i{position:absolute;top:-20px;width:8px;height:14px;animation:cf linear forwards}
+ @keyframes cf{to{transform:translateY(110vh) rotate(720deg)}}
+ .wave{margin-top:6px}`;document.head.appendChild(css);
+ $('#inp').setAttribute('spellcheck','true');$('#inp').setAttribute('lang','fr');$('#inp').setAttribute('maxlength','4000');
+ $('#typing').insertAdjacentHTML('afterend','<div class="cnt" id="cnt"></div><div id="selbar"></div>');
+ const applyChatUi=()=>{const a=$('#app'),u=S.ui||{};a.classList.toggle('noav',!!u.noav);a.classList.toggle('space',!!u.space)};applyChatUi();
+ /* 219. compteur de caractères (2 000, 4 000 avec Nitro) */
+ const lim=()=>hasNitro()?4000:2000;
+ document.addEventListener('input',e=>{if(e.target.id!=='inp')return;const n=e.target.value.length,c=$('#cnt');c.textContent=n>lim()-300?n+' / '+lim():'';c.classList.toggle('bad',n>lim())});
+ $('#sendForm').addEventListener('submit',e=>{if($('#inp').value.length>lim()){e.stopImmediatePropagation();e.preventDefault();toast('Message trop long ('+lim()+' caractères max'+(hasNitro()?'':', 4 000 avec Nitro')+')')}},true);
+ /* 336. easter eggs */
+ $('#sendForm').addEventListener('submit',()=>{const i=$('#inp'),v=i.value;const E={'/shrug':'¯\\_(ツ)_/¯','/tableflip':'(╯°□°)╯︵ ┻━┻','/unflip':'┬─┬ ノ( ゜-゜ノ)','/lenny':'( ͡° ͜ʖ ͡°)','/me':''};const m=v.match(/^(\/shrug|\/tableflip|\/unflip|\/lenny|\/me)\b\s*(.*)$/i);if(m){const k=m[1].toLowerCase();i.value=k==='/me'?'*'+m[2]+'*':(m[2]?m[2]+' ':'')+E[k]}},true);
+ /* 203. coller une capture d'écran */
+ $('#inp').addEventListener('paste',async e=>{const f=[...(e.clipboardData?.files||[])].find(f=>f.type.startsWith('image/'));if(!f||!ctx)return;e.preventDefault();try{const im=await readImg(f,900);pushTo({...ctx},{id:uid(),a:'me',t:Date.now(),x:'',img:im});renderChat()}catch(err){toast('Image illisible')}});
+ /* 201. répondre avec ou sans mention */
+ const rb=renderBar;renderBar=function(){rb();if(replyTo&&!editId){const d=$('#rbar>div');d?.insertAdjacentHTML('beforeend',`<button class="sm" data-act="rPing" style="min-height:30px;${replyPing?'color:var(--acc2)':''}">@ ${replyPing?'ON':'OFF'}</button>`)}};
+ ACT.rPing=()=>{replyPing=!replyPing;renderBar()};
+ const ms=ACT.msgMenu;ACT.msgMenu=(d,el)=>{ms(d,el);const m=box().find(x=>x.id===d.m);if(!m)return;const R=(a,i,t)=>`<button class="row" data-act="${a}" data-m="${m.id}"><span class="ico">${i}</span><span class="tx">${t}</span></button>`;
+  $('#sheet .list')?.insertAdjacentHTML('beforeend',(m.fail?R('retry','🔁','Réessayer l\'envoi'):'')+(m.a!=='me'&&!U(m.a).bot&&ctx.k==='srv'?R('rPriv','💬','Répondre en privé'):'')+R('selStart','☑','Sélectionner plusieurs messages')+(S.adv.dev?R('copyId','🆔','Copier l\'ID'):''))};
+ Object.assign(ACT,{
+  retry:d=>{close();const m=box().find(x=>x.id===d.m),ck=liveKey(ctx);if(!m)return;delete m.fail;if(ck)liveSend(ck,m,{...ctx});else save();renderChat()},
+  rPriv:d=>{const m=box().find(x=>x.id===d.m);close();ACT.dm({u:m.a});setTimeout(()=>{$('#inp').value='> '+(m.x||'').slice(0,120).replace(/\n/g,' ')+'\n';$('#inp').focus()},100)},
+  copyId:d=>{close();copy(d.m)},
+  selStart:d=>{close();selMode=1;selIds=new Set([d.m]);renderChat()},
+  selCancel:()=>{selMode=0;selIds.clear();renderChat()},
+  selDel:()=>{const sv=ctx.k==='srv'?cs():null,bx=box();let n=0;for(const id of selIds){const m=bx.find(x=>x.id===id);if(!m)continue;if(m.a!=='me'&&!(sv&&isStaff(sv)))continue;if(m._l&&liveKey(ctx))liveUpd({...ctx},'del',m.id);bx.splice(bx.indexOf(m),1);n++}save();selMode=0;selIds.clear();toast('🗑 '+n+' message'+(n>1?'s':'')+' supprimé'+(n>1?'s':''));renderChat()},
+  selCopy:()=>{copy(box().filter(m=>selIds.has(m.id)).map(m=>dn(m.a)+' : '+(m.x||'')).join('\n'));ACT.selCancel()},
+  waveHi:d=>{const c={...ctx};pushTo(c,{id:uid(),a:'me',t:Date.now(),x:'',st:'b1',rp:d.m});renderChat()},
+  chatUi:()=>{const u=S.ui=S.ui||{},T=(k,l,x)=>`<button class="row" data-act="chatUiT" data-k="${k}"><span class="tx">${l}<small>${x}</small></span>${u[k]?'🟢':'⚪'}</button>`;open(`<h2>💬 Affichage du chat</h2><div class="list">${T('noav','Cacher les avatars','Plus de place pour les messages')}${T('space','Messages espacés','Plus d\'espace entre les messages')}${T('h12','Heure sur 12 h','3:45 PM au lieu de 15:45')}${T('nogrp','Ne pas regrouper','Afficher le nom à chaque message')}${T('noconf','Pas de confettis','Sur « GG » et « bon anniv »')}</div>`)},
+  chatUiT:d=>{S.ui[d.k]=!S.ui[d.k];save();applyChatUi();ACT.chatUi();if(view==='chat')renderChat()},
+  news:()=>open(`<h2>✨ Nouveautés de Venscord</h2><div class="list">${[['🤖','Les membres parlent avec une vraie IA','Ils te répondent pour de vrai et discutent entre eux'],['🌐','Venscord en ligne','Vrais joueurs, serveurs à partager, MP, « écrit… » et « Vu »'],['💬','Chat comme sur Discord','Glisser pour répondre, double-tap ❤️, @mentions, YouTube, horodatages, @silent'],['🎨','Thème clair et automatique','Paramètres → Thèmes'],['🎉','Ton récap et l\'installation en appli','Dans Toi'],['🧩','Easter eggs','/shrug, /tableflip, /unflip, /lenny et confettis sur « GG »']].map(([i,t,x])=>`<div class="row"><span class="ico">${i}</span><span class="tx">${t}<small>${x}</small></span></div>`).join('')}</div>`),
+ });
+ /* 209. mode sélection : toucher les messages */
+ $('#msgs').addEventListener('click',e=>{if(!selMode||e.target.closest('[data-act="msgMenu"]'))return;const el=e.target.closest('.m'),id=el?.querySelector('[data-act="msgMenu"]')?.dataset.m;if(!id)return;e.stopPropagation();e.preventDefault();selIds.has(id)?selIds.delete(id):selIds.add(id);renderChat()},true);
+ /* 215. messages système quand on épingle */
+ const pn=ACT.pin;ACT.pin=(d,el)=>{const m=box().find(x=>x.id===d.m),was=m?.pin;pn(d,el);if(m&&!was&&m.pin){const bx=box();bx.push({id:uid(),a:'me',t:Date.now(),sys:'📌 '+dn('me')+' a épinglé un message.',loc:1});save();renderChat()}};
+}
+/* 335. confettis */
+function confetti(){if(S.ui?.noconf||S.ui?.nomo)return;const d=document.createElement('div');d.className='conf';const C=['#ff5c7a','#ffb84d','#3ddc97','#4dc3ff','#a78bfa','#f472b6'];d.innerHTML=Array.from({length:70},()=>`<i style="left:${Math.random()*100}%;background:${C[Math.random()*6|0]};animation-duration:${1.6+Math.random()*1.8}s;animation-delay:${Math.random()*.5}s"></i>`).join('');document.body.appendChild(d);setTimeout(()=>d.remove(),4200)}
+const confWords=x=>/(^|\s)(gg|bon anniv|joyeux anniversaire|bravo|félicitations|felicitations)\b/i.test(x||'');
+
+ACT.cpyCode=(d,el)=>{const p=el.closest('pre');copy(p.textContent.replace(/Copier$/,''))};
 
 /* ---------- quand tu offres du Nitro, tout le monde est content ---------- */
 {const o=ACT.gNitro;ACT.gNitro=(d,el)=>{const id=$('#gnU')?.value,m=Math.max(1,Math.min(120,parseInt($('#gnM')?.value)||1));o(d,el);if(!id||id==='me'||U(id).bot)return;nitroParty(id,m)}}

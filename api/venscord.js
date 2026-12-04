@@ -102,6 +102,7 @@ async function cleanMsg(m) {
   if (/^[a-z0-9]{4,14}$/.test(m.rp || "")) o.rp = m.rp;
   if (m.fw) o.fw = str(m.fw, 60);
   if (m.sil) o.sil = 1;
+  if (m.nm) o.nm = 1;
   if (m.img) o.img = await media(m.img);
   if (Array.isArray(m.imgs)) o.imgs = await Promise.all(m.imgs.slice(0, 4).map(v => media(v)));
   if (m.gif) o.gif = await media(m.gif, 2600000);
