@@ -347,7 +347,7 @@ const H = {
       const names = (Array.isArray(b.sim.names) ? b.sim.names : []).map(n => str(n, 32).replace(/[:\n]/g, "").trim()).filter(Boolean).slice(0, 4);
       if (!names.length) throw bad("personne pour répondre");
       const bios = b.sim.bios && typeof b.sim.bios === "object" ? b.sim.bios : {};
-      const who = n => { const bi = str(bios[n], 160).trim(); return n + (bi ? " (" + bi + ")" : ""); };
+      const who = n => { const bi = str(bios[n], 400).trim(); return n + (bi ? " (" + bi + ")" : ""); };
       const me = a.p.name, clean = t => str(String(t || "").trim().replace(/^\s*\**[^:\n*]{1,32}\**\s*:\s*/, "").replace(/^[«"“]\s*|\s*[»"”]$/g, "").trim(), 400);
       const h2 = (Array.isArray(b.hist2) ? b.hist2 : []).slice(-24).map(h => ({ a: str(h?.a, 32), x: str(h?.x, 500) })).filter(h => h.x);
       // MP ou une seule personne : une vraie conversation, l'IA joue ce membre
