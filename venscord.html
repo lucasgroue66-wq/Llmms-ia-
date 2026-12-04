@@ -132,7 +132,7 @@ select.fld{appearance:none}
 .chs{flex:1;overflow-y:auto;padding:8px}
 .cat{display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:600;color:var(--mute);padding:10px 8px 4px;text-transform:uppercase}
 .cat button{font-size:20px;color:var(--mute);width:32px;height:32px}
-.ch{display:flex;align-items:center;gap:8px;width:100%;text-align:left;padding:10px;border-radius:10px;color:var(--mute);font-size:15px;min-height:44px}
+.ch{position:relative;display:flex;align-items:center;gap:8px;width:100%;text-align:left;padding:10px;border-radius:10px;color:var(--mute);font-size:15px;min-height:44px}
 .ch.on{background:var(--card);color:var(--ink)}
 .ch b{font-weight:400;opacity:.7;width:18px;text-align:center}
 .vu{display:flex;align-items:center;gap:8px;padding:4px 10px 4px 36px;font-size:13px;color:var(--mute)}
@@ -632,7 +632,7 @@ function renderHome(){
  $('#side').innerHTML=`${s.banner?`<div class="sbanner" style="background-image:url(${esc(s.banner)})"></div>`:''}<div class="shead"><span>${s.verified?'<span style="color:var(--good)">✔</span> ':''}${esc(s.name)}<small style="display:block;font-size:12px;color:var(--mute);font-weight:400">${memCount(s).toLocaleString('fr-FR')} membres${s.live?' · 🌐 en ligne':''}${isOwner(s)?' · propriétaire':isStaff(s)?' · staff':''}</small></span>${lvl?`<small style="color:#f47fff;font-size:12px;font-weight:600">💎 Niv. ${lvl}</small>`:''}<button class="ib" data-act="quick" aria-label="Recherche rapide">🔍</button><button class="ib" data-act="srvMenu" aria-label="Paramètres du serveur">⋯</button></div>
  <div class="chs">
   <button class="ch" data-act="events"><b>📅</b>${(s.events||[]).length} événement${(s.events||[]).length>1?'s':''}</button>
-  ${Object.entries(cats).map(([k,l])=>`<div class="cat">${esc(k)}<button data-act="newChan" data-ty="text" data-cat="${esc(k)}" aria-label="Créer un salon dans ${esc(k)}">+</button></div>`+l.map(c=>`<button class="ch ${ctx?.c===c.id?'on':''}" data-act="chan" data-c="${c.id}"><b>${c.tk?'🎫':c.t==='news'?'📢':'#'}</b>${esc(c.name)}${S.drafts?.['srv:'+s.id+':'+c.id+':']?' <small style="color:var(--acc2)">✎</small>':''}${c.lock?.length?' <small>🔒</small>':''}</button>`).join('')).join('')}
+  ${Object.entries(cats).map(([k,l0])=>{const col=S.colCat?.[s.id+'|'+k],l=col?l0.filter(c=>ctx?.c===c.id||S.cun?.[c.id]):l0;return [k,l,col]}).map(([k,l,col])=>`<div class="cat"><span data-act="catTog" data-c="${esc(k)}" style="cursor:pointer;flex:1">${col?'›':'⌄'} ${esc(k)}</span><button data-act="newChan" data-ty="text" data-cat="${esc(k)}" aria-label="Créer un salon dans ${esc(k)}">+</button></div>`+l.map(c=>`<button class="ch ${ctx?.c===c.id?'on':''}" data-act="chan" data-c="${c.id}" style="${S.cun?.[c.id]?'color:var(--ink);font-weight:700':''}">${S.cun?.[c.id]?'<i style="position:absolute;left:0;width:4px;height:8px;border-radius:0 4px 4px 0;background:var(--ink)"></i>':''}<b>${c.tk?'🎫':c.t==='news'?'📢':'#'}</b>${esc(c.name)}${S.drafts?.['srv:'+s.id+':'+c.id+':']?' <small style="color:var(--acc2)">✎</small>':''}${c.lock?.length?' <small>🔒</small>':''}</button>`).join('')).join('')}
   <div class="cat">Salons vocaux<button data-act="newChan" data-ty="voice" aria-label="Créer un salon vocal">+</button></div>
   ${voices.map((c,i)=>{const inV=[...(i===0?s.voice||[]:[]),...(meVoice===c.id?['me']:[])];return `<button class="ch" data-act="voice" data-c="${c.id}"><b>🔊</b>${esc(c.name)}${meVoice===c.id?' <small style="color:var(--good)">· connecté</small>':''}</button>`+inV.map(id=>`<div class="vu">${avatar(id,22).replace('data-act="profile"','')} ${esc(dn(id))}${id==='me'&&(P('deafen')||call?.deaf)?' <span style="color:var(--bad)">· sourdine</span>':''}</div>`).join('')}).join('')}
   ${nowPlaying?`<div class="np">♪ MusicBot joue : ${esc(nowPlaying)}</div>`:''}
@@ -652,6 +652,7 @@ function pushTo(c,m){
  {const lk=liveKey(c);if(lk&&m.a==='me'&&!m._l&&!m.eph&&!(m.x&&m.x.startsWith('/')&&!/^\/ia\b/i.test(m.x)))liveSend(lk,m,{...c})}
  const here=view==='chat'&&ckey(ctx)===ckey(c),sv=c.s&&S.servers.find(x=>x.id===c.s);
  if(m.a!=='me'&&!S.blocked[m.a]&&mentionsMe(m.x||m.e,sv)){(S.inbox=S.inbox||[]).unshift({t:Date.now(),a:m.a,x:(m.x||m.e||'').slice(0,120),c:{...c}});if(S.inbox.length>50)S.inbox.pop()}
+ if(m.a!=='me'&&!here&&!S.blocked[m.a]&&c.c){S.cun=S.cun||{};S.cun[c.c]=(S.cun[c.c]||0)+1}
  if(m.a!=='me'&&!here&&!S.blocked[m.a]){const k=c.k==='dm'?'dm':c.s,nt=c.k==='dm'?'all':(S.notif?.[c.s]||'mentions');if(!S.cmute?.[c.c]&&nt!=='none'&&(c.k==='dm'||nt==='all'||mentionsMe(m.x||m.e,sv))){S.unread[k]=(S.unread[k]||0)+1;if(S.ui?.snd)beep(880,.08)}}
  save();if(view==='home')renderHome();
 }
@@ -680,7 +681,7 @@ function renderBar(){
 }
 function renderChat(){
  const isDm=ctx.k==='dm',s=isDm?null:cs(),c=s&&s.channels.find(c=>c.id===ctx.c),pm=ctx.k==='th'&&(s.msgs[ctx.c]||[]).find(x=>x.id===ctx.m);
- if(isDm)S.unread.dm=0;else S.unread[ctx.s]=0;
+ if(isDm)S.unread.dm=0;else S.unread[ctx.s]=0;if(S.cun&&ctx.c)delete S.cun[ctx.c];
  const key=ckey(ctx);if(key!==lastKey){lastKey=key;$('#inp').value=S.drafts?.[key]||''}
  $('#cTitle').innerHTML=isDm?nameHtml(ctx.u):pm?'🧵 '+esc(pm.th.n):(c?.t==='news'?'📢 ':'# ')+esc(c?.name);
  $('#memBtn').hidden=isDm;
@@ -846,6 +847,7 @@ function renderMe(){
  <div class="tabs">${[['main','Principal'],['act','Activité'],['wish','Liste de souhaits']].map(([k,l])=>`<button class="${meTab===k?'on':''}" data-act="meTab" data-t="${k}">${l}</button>`).join('')}</div>
  ${tab}
  <div class="qbar4"><button data-act="shopTab" data-t="quests"><b>🎯</b>Quêtes</button><button data-act="shopTab" data-t="deco"><b>🛍</b>Boutique</button><button data-act="shopTab" data-t="nitro"><b>💎</b>Nitro</button><button data-act="settings"><b>⚙</b>Paramètres</button></div>
+ <div class="rxs" style="margin:0 0 12px"><button class="sm" data-act="recap">🎉 Mon récap</button><button class="sm" data-act="install">📲 Installer l'appli</button></div>
  <p class="empty" style="font-size:12px;padding:6px">Venscord est un projet perso. Il n'est pas lié à Discord ni à Vencord.</p>`;
  if(!S.tipBadges)setTimeout(()=>{if(S.tipBadges||view!=='me'||$('#shade').classList.contains('on'))return;S.tipBadges=1;save();open(`<div style="display:flex;justify-content:center;gap:8px;margin:6px 0 12px">${['🎮','🗡️','🖥️'].map(e=>`<span style="width:52px;height:52px;border-radius:14px;background:linear-gradient(135deg,#7c5cff,#c026d3);display:grid;place-items:center;font-size:26px">${e}</span>`).join('')}</div><h2 style="margin:0 0 6px">Personnalise ton profil</h2><p style="color:var(--mute);margin:0 0 14px">Masque ou réorganise tes badges, et ajoute des décorations, effets, cadres et plaques avec tes Orbs !</p><button class="btn" data-act="tipGo">Vas-y, essaie !</button>`,{center:1})},700)
 }
@@ -1627,6 +1629,7 @@ function liveMerge(c,list){
   const ment=mentionsMe(lm.x,sv),recent=lm.t>BOOT-60000;
   if(lm.sil)continue;
   if(ment&&recent){(S.inbox=S.inbox||[]).unshift({t:Date.now(),a:lm.a,x:(lm.x||'').slice(0,120),c:{...c}});if(S.inbox.length>50)S.inbox.pop()}
+  if(!here&&c.c){S.cun=S.cun||{};S.cun[c.c]=(S.cun[c.c]||0)+1}
   if(!here&&recent){const k=c.k==='dm'?'dm':c.s;S.unread[k]=(S.unread[k]||0)+1;if(S.ui?.snd)beep(880,.08)}
   if(recent&&(document.hidden||!here)&&(c.k==='dm'||ment)&&window.Notification&&Notification.permission==='granted'){try{new Notification(dn(lm.a)+(c.k==='dm'?'':' · '+(sv?.name||'')),{body:(lm.x||'📎 Pièce jointe').slice(0,140),icon:'/icon-192.png',tag:ckey(c)})}catch(e){}}
  }
@@ -1886,6 +1889,49 @@ function afterChat(){
  $('#jump')?.classList.remove('on');const ck=ctx&&liveKey(ctx);if(!ck)return;
  const ty=(liveTy[ck]||[]).map(id=>dn(LU(id)));if(ty.length&&!$('#typing').textContent.includes('LLMMS'))$('#typing').textContent=ty.slice(0,2).join(' et ')+(ty.length>1?' écrivent…':' est en train d\'écrire…');
  if(ctx.k==='dm'){const mine=[...box()].reverse().find(m=>m.a==='me'&&m._l);if(mine&&liveRead[ck]>=mine.u){const els=[...document.querySelectorAll('#msgs .m')],last=els.at(-1);if(last&&last.querySelector(`[data-m="${mine.id}"]`))last.insertAdjacentHTML('afterend','<div class="rd">✓ Vu</div>')}}
+}
+
+/* ========== PACK 2 : serveurs, confort, appli ========== */
+{
+ /* 171-172. thème clair + thème automatique */
+ THEMES.push({id:'light',n:'Clair',by:'Par Venscord',v:{bg:'#f7f6fb',side:'#efedf6',panel:'#ffffff',card:'#ebe8f5',line:'#dcd8ea',ink:'#1b1830',mute:'#6b6785',acc:'#6d4cff',acc2:'#5b3df0'}},{id:'auto',n:'Automatique',by:'Suit ton téléphone (clair ou sombre)',v:{}});
+ const mq=matchMedia('(prefers-color-scheme: light)');
+ const at=applyTheme;applyTheme=function(){if(S.theme==='auto'){const real=mq.matches?'light':'dark';S.theme=real;try{at()}finally{S.theme='auto'}}else at();document.documentElement.style.colorScheme=(S.theme==='light'||(S.theme==='auto'&&mq.matches))?'light':'dark'};
+ mq.addEventListener?.('change',()=>{if(S.theme==='auto')applyTheme()});
+ /* 125. statut « Inactif » tout seul après 10 min sans rien faire */
+ let lastAct=Date.now(),autoIdle=0;const wake=()=>{lastAct=Date.now();if(autoIdle){autoIdle=0;S.me.status='online';save()}};
+ ['pointerdown','keydown','touchstart'].forEach(ev=>document.addEventListener(ev,wake,{passive:true}));
+ setInterval(()=>{if(S.me.status==='online'&&Date.now()-lastAct>600000){autoIdle=1;S.me.status='idle';save();if(view==='me')renderMe()}},30000);
+ /* 176. raccourcis clavier */
+ document.addEventListener('keydown',e=>{
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();ACT.quick()}
+  else if(e.key==='Escape'){if($('#shade').classList.contains('on'))close();else if(view==='chat'){replyTo=editId=null;renderBar()}}
+  else if(e.altKey&&(e.key==='ArrowUp'||e.key==='ArrowDown')&&ctx?.k==='srv'){e.preventDefault();const sv=cs(),l=sv.channels.filter(c=>c.t!=='voice'&&canSee(sv,c)),i=l.findIndex(c=>c.id===ctx.c),n=l[(i+(e.key==='ArrowUp'?-1:1)+l.length)%l.length];if(n){ctx={k:'srv',s:sv.id,c:n.id};go('chat')}}
+ });
+ /* 199. glisser-déposer des images dans le chat */
+ const cv=$('#v-chat');cv.addEventListener('dragover',e=>{if(ctx)e.preventDefault()});
+ cv.addEventListener('drop',async e=>{if(!ctx)return;e.preventDefault();const fs=[...e.dataTransfer.files].filter(f=>f.type.startsWith('image/')).slice(0,4);if(!fs.length)return toast('Seules les images sont acceptées');try{const im=[];for(const f of fs)im.push(await readImg(f,fs.length>1?600:900));pushTo({...ctx},{id:uid(),a:'me',t:Date.now(),x:'',...(im.length>1?{imgs:im}:{img:im[0]})});renderChat()}catch(err){toast('Image illisible')}});
+ /* 62. monter/descendre un serveur + 63. replier les catégories */
+ const sm=ACT.srvMenu;ACT.srvMenu=(d,el)=>{sm(d,el);const sv=srv();if(!sv)return;$('#sheet .list')?.insertAdjacentHTML('afterbegin',`<div class="row"><span class="ico">↕</span><span class="tx">Position dans la liste</span><button class="sm" data-act="srvMv" data-k="-1" aria-label="Monter">⬆</button><button class="sm" data-act="srvMv" data-k="1" aria-label="Descendre">⬇</button></div>`)};
+ Object.assign(ACT,{
+  srvMv:d=>{const i=S.servers.findIndex(x=>x.id===srvId),j=i+(+d.k);if(i<0||j<0||j>=S.servers.length)return;[S.servers[i],S.servers[j]]=[S.servers[j],S.servers[i]];save();renderHome();toast(+d.k<0?'Serveur monté':'Serveur descendu')},
+  catTog:d=>{S.colCat=S.colCat||{};const k=srvId+'|'+d.c;S.colCat[k]=!S.colCat[k];save();renderHome()},
+ });
+ /* 119-120. serveurs et amis en commun sur les profils */
+ const sp=ACT.profile;ACT.profile=(d,el)=>{sp(d,el);const id=d.u;if(!id||id==='me'||U(id).bot)return;const sv=S.servers.filter(x=>x.members.includes(id)),fr=Object.keys(S.friends).filter(k=>S.friends[k]==='ok'&&k!==id&&(U(id).fr||[]).includes(k));
+  if(sv.length)$('#sheet')?.insertAdjacentHTML('beforeend',`<p class="sub">Serveurs en commun — ${sv.length}</p><div class="list">${sv.map(x=>`<button class="row" data-act="srvOpen" data-s="${x.id}"><span class="ico" style="background:${esc(x.color)}">${esc(x.name[0])}</span><span class="tx">${esc(x.name)}</span><span class="ar">›</span></button>`).join('')}</div>`)};
+ /* 195. récap Venscord */
+ ACT.recap=()=>{const all=[];S.servers.forEach(sv=>Object.values(sv.msgs||{}).forEach(l=>l.forEach(m=>all.push([sv,m]))));Object.entries(S.dms).forEach(([u,l])=>l.forEach(m=>all.push([null,m,u])));
+  const mine=all.filter(([,m])=>m.a==='me'),bySrv={},byFr={},emo={};mine.forEach(([sv,m,u])=>{if(sv)bySrv[sv.name]=(bySrv[sv.name]||0)+1;if(u)byFr[u]=(byFr[u]||0)+1;(m.x||'').match(/\p{Extended_Pictographic}/gu)?.forEach(e=>emo[e]=(emo[e]||0)+1)});
+  const top=o=>Object.entries(o).sort((a,b)=>b[1]-a[1])[0];const ts=top(bySrv),tf=top(byFr),te=top(emo);
+  open(`<div style="text-align:center"><div style="font-size:48px">🎉</div><h2 style="margin:4px 0">Ton récap Venscord</h2><p style="color:var(--mute);margin:0 0 12px">Depuis le ${esc(fmtD(S.me.since))}</p></div>
+  <div class="grid3">${[['💬',(S.stats?.msg||mine.length).toLocaleString('fr-FR'),'messages'],['🏠',S.servers.length,'serveurs'],['👥',Object.values(S.friends).filter(v=>v==='ok').length,'amis'],[ORB,S.coins.toLocaleString('fr-FR'),'Orbs'],['🏅',S.me.badges.length,'badges'],['💎',S.me.nm||0,'mois de Nitro']].map(([i,v,l])=>`<div class="card" style="margin:0;text-align:center;padding:10px 4px"><div style="font-size:22px">${i}</div><b style="font-size:18px">${v}</b><br><small style="color:var(--mute)">${l}</small></div>`).join('')}</div>
+  <div class="list">${ts?`<div class="row"><span class="ico">🏆</span><span class="tx">Ton serveur préféré<small>${esc(ts[0])} · ${ts[1]} messages</small></span></div>`:''}${tf?`<div class="row">${avatar(tf[0],32)}<span class="tx">Ton pote n°1 en MP<small>${esc(dn(tf[0]))} · ${tf[1]} messages</small></span></div>`:''}${te?`<div class="row"><span class="ico">${te[0]}</span><span class="tx">Ton emoji préféré<small>utilisé ${te[1]} fois</small></span></div>`:''}</div>`,{center:1})};
+ /* 196. installer Venscord comme une appli */
+ const mf={name:'Venscord',short_name:'Venscord',description:'Ton appli de chat façon Discord, par LLMMS',lang:'fr',start_url:'/venscord.html',scope:'/venscord.html',display:'standalone',background_color:'#0f0e17',theme_color:'#0f0e17',icons:[{src:location.origin+'/icon-192.png',sizes:'192x192',type:'image/png'},{src:location.origin+'/icon-512.png',sizes:'512x512',type:'image/png',purpose:'any maskable'}]};
+ if(canNet){const l=document.createElement('link');l.rel='manifest';l.href='data:application/manifest+json,'+encodeURIComponent(JSON.stringify(mf));document.head.appendChild(l);[['apple-mobile-web-app-capable','yes'],['mobile-web-app-capable','yes'],['apple-mobile-web-app-title','Venscord'],['theme-color','#0f0e17']].forEach(([n,c])=>{const m=document.createElement('meta');m.name=n;m.content=c;document.head.appendChild(m)});const ic=document.createElement('link');ic.rel='apple-touch-icon';ic.href='/apple-touch-icon.png';document.head.appendChild(ic)}
+ let bip=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();bip=e});
+ ACT.install=()=>{if(bip){bip.prompt();bip=null;return}open(`<h2>📲 Installer Venscord</h2><p style="color:var(--mute)">Pour l'avoir comme une vraie appli sur ton écran d'accueil :</p><div class="list"><div class="row"><span class="ico"></span><span class="tx">iPhone (Safari)<small>Touche Partager ⬆️ puis « Sur l'écran d'accueil »</small></span></div><div class="row"><span class="ico">🤖</span><span class="tx">Android (Chrome)<small>Menu ⋮ puis « Installer l'application »</small></span></div></div>`)};
 }
 
 /* ---------- quand tu offres du Nitro, tout le monde est content ---------- */
