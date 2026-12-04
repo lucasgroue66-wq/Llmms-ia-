@@ -149,13 +149,20 @@ async function srvOut(ids) {
 
 /* ---------- bot IA ---------- */
 const SYS = "Tu es LLMMS IA, le bot officiel de Venscord (une appli de chat façon Discord faite par LLMMS). Tu parles dans un salon de discussion entre jeunes joueurs. Réponds en français familier mais correct, court (1 à 4 phrases, jamais plus de 600 caractères), drôle si ça colle, avec quelques emojis. Tu peux utiliser le Markdown simple (**gras**, `code`). Reste gentil et respectueux, ne donne jamais d'infos dangereuses ni de contenu choquant, et ne prétends pas être humain.";
-async function askAI(msgs) {
-  const all = [{ role: "system", content: SYS }, ...msgs];
+const SIM = (me, srv) => `Tu fais parler des membres d'un serveur de chat (façon Discord) qui s'appelle « ${srv} ». Le propriétaire du serveur s'appelle ${me}. Ce sont de vrais jeunes joueurs français (Roblox, Fortnite, foot, rap…), chacun avec sa personnalité.
+Règles :
+- Chaque membre demandé écrit UN message, comme dans un vrai chat : naturel, court (5 à 25 mots), langage familier d'ado (wesh, frérot, grave, jsp…) mais compréhensible.
+- Si on te donne un message de ${me}, chaque membre RÉPOND VRAIMENT à ce qu'il dit : il répond à ses questions avec une vraie réponse, donne son avis, rebondit sur le sujet, pose une question en retour. Jamais une réponse vide du genre « mdr », « oe », « grave » toute seule.
+- Les membres peuvent se répondre entre eux. Pas deux messages pareils. Peu d'emojis (0 ou 1).
+- Reste gentil : pas d'insultes, rien de choquant.
+Format OBLIGATOIRE : une ligne par membre, « Nom: message », rien d'autre.`;
+async function askAI(msgs, sys = SYS) {
+  const all = [{ role: "system", content: sys }, ...msgs];
   const gk = process.env.GEMINI_API_KEY;
   if (gk) for (const model of (process.env.VENSCORD_GEMINI_MODELS || "gemini-2.5-flash,gemini-2.0-flash,gemini-2.5-flash-lite").split(",")) {
     try {
       const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model.trim()}:generateContent?key=${encodeURIComponent(gk)}`, { method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ systemInstruction: { parts: [{ text: SYS }] }, contents: msgs.map(m => ({ role: m.role === "assistant" ? "model" : "user", parts: [{ text: m.content || " " }] })), generationConfig: { maxOutputTokens: 400, thinkingConfig: model.includes("2.5") ? { thinkingBudget: 0 } : undefined } }) });
+        body: JSON.stringify({ systemInstruction: { parts: [{ text: sys }] }, contents: msgs.map(m => ({ role: m.role === "assistant" ? "model" : "user", parts: [{ text: m.content || " " }] })), generationConfig: { maxOutputTokens: 400, thinkingConfig: model.includes("2.5") ? { thinkingBudget: 0 } : undefined } }) });
       if (!r.ok) continue;
       const j = await r.json(); const t = (j.candidates?.[0]?.content?.parts || []).map(p => p.text || "").join("").trim();
       if (t) return t;
@@ -300,9 +307,19 @@ const H = {
   async ai(b, req) {
     const a = await auth(b); const day = new Date().toISOString().slice(0, 10);
     const ip = String(req.headers["x-forwarded-for"] || "").split(",")[0].trim() || "?";
-    const [n, m] = await kv([["INCR", P + "ai:" + a.id + ":" + day], ["INCR", P + "aip:" + sha(ip).slice(0, 16) + ":" + day], ["EXPIRE", P + "ai:" + a.id + ":" + day, DAY], ["EXPIRE", P + "aip:" + sha(ip).slice(0, 16) + ":" + day, DAY]]);
-    const lim = +process.env.VENSCORD_AI_PER_DAY || 40;
-    if (n > lim || m > lim * 3) throw new Err(429, "LLMMS IA est fatigué pour aujourd'hui, reviens demain 😴");
+    const kind = b.sim ? "sim" : "ai";
+    const [n, m] = await kv([["INCR", P + kind + ":" + a.id + ":" + day], ["INCR", P + kind + "p:" + sha(ip).slice(0, 16) + ":" + day], ["EXPIRE", P + kind + ":" + a.id + ":" + day, DAY], ["EXPIRE", P + kind + "p:" + sha(ip).slice(0, 16) + ":" + day, DAY]]);
+    const lim = b.sim ? +process.env.VENSCORD_SIM_PER_DAY || 300 : +process.env.VENSCORD_AI_PER_DAY || 40;
+    if (n > lim || m > lim * 3) throw new Err(429, b.sim ? "limite du jour" : "LLMMS IA est fatigué pour aujourd'hui, reviens demain 😴");
+    if (b.sim) {
+      const names = (Array.isArray(b.sim.names) ? b.sim.names : []).map(n => str(n, 32).replace(/[:\n]/g, "").trim()).filter(Boolean).slice(0, 4);
+      if (!names.length) throw bad("personne pour répondre");
+      const hist = (Array.isArray(b.hist) ? b.hist : []).slice(-12).map(h => str(h, 400)).join("\n");
+      const ask = (hist ? "Derniers messages du salon #" + str(b.sim.ch, 40) + " :\n" + hist + "\n\n" : "") + (b.q ? "Nouveau message de " + a.p.name + " : « " + str(b.q, 800) + " »\n" : "") + (b.sim.topic ? "Contexte : " + str(b.sim.topic, 300) + "\n" : "") + "Fais parler : " + names.join(", ") + ".";
+      const out = await askAI([{ role: "user", content: ask }], SIM(a.p.name, str(b.sim.srv, 40) || "le serveur"));
+      const lines = out.split("\n").map(l => /^\s*\**([^:*]{1,32})\**\s*:\s*(.+)$/.exec(l)).filter(Boolean).map(m => ({ n: m[1].trim(), x: str(m[2].trim().replace(/^[«"]\s*|\s*[»"]$/g, ""), 300) })).filter(l => names.some(n => n.toLowerCase() === l.n.toLowerCase()));
+      return { lines };
+    }
     const q = str(b.q, 1500).trim(); if (!q) throw bad("pose une question");
     const hist = (Array.isArray(b.hist) ? b.hist : []).slice(-12).map(h => ({ role: h.role === "assistant" ? "assistant" : "user", content: str(h.content, 600) }));
     const text = str(await askAI([...hist, { role: "user", content: a.p.name + " : " + q }]), 1900);

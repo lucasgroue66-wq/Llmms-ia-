@@ -548,7 +548,7 @@ function smartReply(v,sv){const t=v.toLowerCase(),me=S.me.name,boss=sv&&(isOwner
  if(/merci/.test(t))Pp.push('de rien 🙏','avec plaisir !','tkt');
  if(/(nul|bouffon|tg|ferme)/.test(t))Pp.push('calme-toi 😅','oh la la','c\'était pas méchant');
  if(boss)Pp.push('le fondateur a parlé 😳','OMG c\'est '+me+' 😱','respect boss 🙏','wsh le boss est là','t\'es le goat '+me,'le boss m\'a répondu 😭');
- if(!Pp.length)Pp.push('grave','oe','c\'est chaud','vrai 😂','frr t\'as raison','ah ouais ?','😮','mdr','pareil');
+ if(!Pp.length)Pp.push('ah ouais ? raconte un peu','franchement t\'as raison '+me,'je vois ce que tu veux dire','c\'est vrai ça, j\'y avais pas pensé','et toi tu fais quoi ce soir ?','grave d\'accord avec toi frérot','attends explique mieux j\'ai pas tout capté');
  let x=pick(Pp);if(Math.random()<.25&&!x.includes(me))x='@'+me+' '+x;return x}
 function annReact(keep,id,sv){const em=['🔥','❤️','🎉','😱','👀','💯','🙏','👑'].sort(()=>Math.random()-.5).slice(0,3+(Math.random()*3|0)),base=Math.max(3,Math.ceil(memCount(sv)/35));
  [1200,3500,7000,12000].forEach((ms,w)=>setTimeout(()=>{const m=boxOf(keep).find(x=>x.id===id);if(!m)return;m.r=m.r||{};m.rc=m.rc||{};em.forEach((e,i)=>{m.r[e]=m.r[e]||[];m.rc[e]=(m.rc[e]||0)+Math.ceil(base*(.15+Math.random()*.35)/(i+1))});save();if(view==='chat'&&ckey(ctx)===ckey(keep))renderChat()},ms))}
@@ -799,7 +799,7 @@ function send(v){
   const pool=(keep.k==='dm'?(U(keep.u).bot?[]:U(keep.u).grp?U(keep.u).grp:[keep.u]):(S.servers.find(x=>x.id===keep.s)?.members||[]).filter(m=>!U(m).bot)).filter(m=>!S.blocked[m]&&!(sv?.mutes?.[m]>Date.now()));
   if(pool.length){const n=keep.k==='dm'?1:Math.min(pool.length,1+(Math.random()*((sv&&isStaff(sv))?3:2)|0)),who=[...pool].sort(()=>Math.random()-.5).slice(0,n);
    if(!P('ghost'))$('#typing').textContent=who.length>1?who.slice(0,2).map(dn).join(' et ')+' écrivent…':dn(who[0])+' est en train d\'écrire…';
-   who.forEach((w,i)=>setTimeout(()=>{if(i===who.length-1)$('#typing').textContent='';pushTo(keep,{id:uid(),a:w,t:Date.now(),x:smartReply(v,sv),...(keep.k!=='dm'?{rp:myId}:{})});if(view==='chat')renderChat()},1000+i*1100+Math.random()*700));
+   simReply(keep,who,v,sv,myId);
    if(sv&&Math.random()<.55)setTimeout(()=>{const m=boxOf(keep).find(x=>x.id===myId);if(!m)return;m.r=m.r||{};const e=pick(isStaff(sv)?['😮','😱','🔥','👑']:['😂','👍','😮','💀']);m.r[e]=[...new Set([...(m.r[e]||[]),...[...pool].sort(()=>Math.random()-.5).slice(0,1+(Math.random()*3|0))])];save();if(view==='chat'&&ckey(ctx)===ckey(keep))renderChat()},700)}
  }
  renderChat();
@@ -1538,7 +1538,8 @@ setInterval(()=>{let ch=0;
   const gens=sv.members.filter(m=>U(m).gen&&!(sv.mutes?.[m]>Date.now()));
   if(isOwner(sv)&&sv.pub&&sv.members.length<60&&Math.random()<(sv.automod?.raid?.2:.4)){const id=genUser();sv.members.push(id);audit(sv,dn(id)+' a rejoint le serveur');welcomeMsg(sv,id);ch=1}
   if(isOwner(sv)&&sv.tk?.on&&gens.length&&Math.random()<[0,.02,.06,.2][S.sim.tk]&&(sv.tickets||[]).filter(t=>t.st==='open').length<[0,2,4,8][S.sim.tk]){const u=pick(gens),rs=pick(REASONS);openTicket(sv,u,rs,TKD[rs]);toast('🎫 Nouveau ticket de '+dn(u)+' sur '+sv.name);ch=1}
-  if(gens.length&&Math.random()<(isOwner(sv)?[0,0,.04,.12]:[0,.06,.15,.35])[S.sim.act]){const c=sv.channels.find(c=>c.name==='général')||sv.channels.find(c=>c.t==='text');const u=pick(gens),x=Math.random()<.05?'@'+S.me.name+' '+pick(CHAT):pick(CHAT);if(c&&!automodHit(sv,x)){pushTo({k:'srv',s:sv.id,c:c.id},{id:uid(),a:u,t:Date.now(),x});sv.xp=sv.xp||{};sv.xp[u]=(sv.xp[u]||0)+20;ch=1}}
+  const talk=sv.live?[]:sv.members.filter(m=>!U(m).bot&&!U(m).live&&!S.blocked[m]&&!(sv.mutes?.[m]>Date.now()));
+  if(talk.length&&Math.random()<(isOwner(sv)?[0,.15,.3,.5]:[0,.06,.15,.35])[S.sim.act]){const here=view==='chat'&&ctx?.k==='srv'&&ctx.s===sv.id&&sv.channels.find(x=>x.id===ctx.c&&!x.tk&&x.t!=='news'&&!x.ro);const c=here||sv.channels.find(c=>c.name==='général')||sv.channels.find(c=>c.t==='text');if(c)simAmbient(sv,c,talk)}
  });
  if(ch){if(view==='chat'&&!$('#shade').classList.contains('on'))renderChat();if(view==='home')renderHome()}
 },15000);
@@ -1585,10 +1586,10 @@ async function pushProf(force){
  if(!ACC)return;const p=myProf(),sig=JSON.stringify(p);if(!force&&sig===S.liveProfSig)return;S.liveProfSig=sig;
  const out={...p};S.medC=S.medC||{};for(const f of ['pic','banner'])if(out[f]?.startsWith('data:')&&S.medC[mk(out[f])])out[f]=S.medC[mk(out[f])];
  try{const r=await api('prof',{p:out});for(const f of ['pic','banner'])if(p[f]?.startsWith('data:')&&r.p[f])S.medC[mk(p[f])]=r.p[f];if(r.p.user!==S.me.user){S.me.user=r.p.user;toast('Ce pseudo était pris : tu es @'+r.p.user);S.liveProfSig=JSON.stringify(myProf())}save()}catch(e){S.liveProfSig='';log('profil en ligne : '+e.message)}}
-async function ensureAcc(){
- if(ACC)return true;
+async function ensureAcc(quiet){
+ if(ACC)return true;if(quiet&&Date.now()<simOffUntil)return false;
  try{const r=await api('reg',{p:{...myProf(),pic:'',banner:''}});ACC={id:r.id,tok:r.tok};localStorage.setItem('venscord_acc',JSON.stringify(ACC));if(r.p.user!==S.me.user)S.me.user=r.p.user;save();toast('🌐 Compte en ligne créé : @'+r.p.user);pushProf(1);liveKick();if(view==='me')renderMe();return true}
- catch(e){toast('Mode en ligne indisponible : '+e.message);return false}}
+ catch(e){if(quiet)simOffUntil=Date.now()+120000;else toast('Mode en ligne indisponible : '+e.message);return false}}
 /* serveurs en ligne */
 const sigOf=sv=>JSON.stringify({name:sv.name,color:sv.color,desc:sv.desc||'',icon:sv.icon||'',chans:sv.channels.filter(c=>!c.tk).map(c=>({id:c.id,name:c.name,t:c.t,cat:c.cat||'',topic:c.topic||''}))});
 function liveSrv(r,members){
@@ -1745,6 +1746,48 @@ async function liveBoot(){
  pushProf();liveKick(400)}
 liveBoot().then(()=>{const j=new URLSearchParams(location.search).get('join');if(j){history.replaceState(null,'',location.pathname);liveJoin(j)}});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)arcadeCheck()});
+
+/* ---------- membres qui parlent pour de vrai (IA) ---------- */
+let simOffUntil=0,simBusy=0,lastAmb=0;
+const TOPICS=['la nouvelle mise à jour d\'un jeu Roblox','qui est chaud pour une partie ce soir','le dernier son de rap sorti','le match de foot d\'hier soir','les cours et les devoirs de demain','un jeu Roblox trop bien qu\'un d\'eux vient de découvrir','ce qu\'ils pensent du serveur','les vacances qui arrivent','une vidéo drôle vue sur TikTok','qui va gagner le prochain giveaway Nitro','leur skin ou leur avatar préféré','un tournoi entre membres du serveur'];
+const DIALOGS=[['qqn chaud pour une game ce soir ?','moi grave, vers 21h ?','ok je ramène mon cousin, il est fort'],['vous avez vu la MAJ de Steal a Brainrot ?','oui le nouveau brainrot est abusé','faut absolument que je le chope'],['wesh ça dit quoi la team','tranquille et toi ?','je m\'ennuie un peu, on lance un vocal ?'],['franchement ce serveur est trop bien','grave, merci {me} 🙏','meilleur serveur'],['qqn a fini les devoirs de maths ?','pas moi, je comprends rien à l\'exo 3','je l\'ai fait, je t\'explique en MP'],['vous écoutez quoi en ce moment ?','le dernier Ninho en boucle','moi Tiakola, ça passe trop bien'],['{me} tu fais un giveaway bientôt ?','ouiii un giveaway Nitro stp','ça serait ouf'],['quelqu\'un a un bon jeu Roblox à conseiller ?','teste Flex Simulator, c\'est addictif','ou Brainrot Clicker, j\'ai déjà 12 brainrots'],['vous avez vu le match hier ?','but à la 90e j\'ai crié 😭','le gardien était en feu']];
+function simHist(c){return boxOf(c).filter(m=>!m.del&&!m.eph&&(m.x||m.et)).slice(-11,-1).map(m=>dn(m.a)+' : '+((m.x||m.et||'')+'').slice(0,200))}
+async function simAI(c,names,q,topic){
+ if(!canNet||Date.now()<simOffUntil||!(await ensureAcc(1)))return null;
+ const sv=c.s&&S.servers.find(x=>x.id===c.s),ch=sv?.channels.find(x=>x.id===c.c);
+ simBusy++;try{const r=await api('ai',{q,hist:simHist(c),sim:{names,srv:sv?.name||'messages privés',ch:ch?.name||'',topic}});return r.lines?.length?r.lines:null}
+ catch(e){log('IA membres : '+e.message);simOffUntil=Date.now()+(e.status===429?3600000:60000);return null}finally{simBusy--}}
+const lineFor=(lines,w)=>lines?.find(l=>l.n.toLowerCase()===dn(w).toLowerCase())?.x;
+async function simReply(keep,who,v,sv,myId){
+ const t0=Date.now(),lines=await simAI(keep,who.map(dn),v);
+ const used=new Set(),out=who.map(w=>{let x=lineFor(lines,w);for(let k=0;!x||used.has(x);k++){x=smartReply(v,sv);if(k>6)break}used.add(x);return [w,x]}),wait=Math.max(0,1100-(Date.now()-t0));
+ out.forEach(([w,x],i)=>setTimeout(()=>{if(i===out.length-1)$('#typing').textContent='';if(automodHit(sv,x))return;pushTo(keep,{id:uid(),a:w,t:Date.now(),x,...(keep.k!=='dm'&&i===0?{rp:myId}:{})});if(view==='chat')renderChat()},wait+i*(1200+Math.min(2600,x.length*40))));
+}
+async function simAmbient(sv,c,talk){
+ const keep={k:'srv',s:sv.id,c:c.id},viewing=view==='chat'&&ckey(ctx)===ckey(keep),xpUp=u=>{sv.xp=sv.xp||{};sv.xp[u]=(sv.xp[u]||0)+20};
+ const say=(u,x,ms)=>setTimeout(()=>{if(automodHit(sv,x))return;pushTo(keep,{id:uid(),a:u,t:Date.now(),x});xpUp(u);if(view==='chat'&&ckey(ctx)===ckey(keep)&&!$('#shade').classList.contains('on'))renderChat()},ms);
+ const who=[...talk].sort(()=>Math.random()-.5).slice(0,Math.min(talk.length,2+(Math.random()*2|0)));
+ if(viewing&&!simBusy&&Date.now()-lastAmb>45000){lastAmb=Date.now();const lines=await simAI(keep,who.map(dn),null,'les membres discutent entre eux de '+pick(TOPICS));
+  if(lines){let k=0;lines.forEach(l=>{const w=who.find(x=>dn(x).toLowerCase()===l.n.toLowerCase());if(w)say(w,l.x,(k++)*(2600+Math.random()*2400))});return}}
+ const d=pick(DIALOGS).slice(0,who.length>1?3:1);d.forEach((x,i)=>say(who[i%who.length],x.replace('{me}',S.me.name),i*(3000+Math.random()*3000)));
+}
+/* ---------- quand tu offres du Nitro, tout le monde est content ---------- */
+{const o=ACT.gNitro;ACT.gNitro=(d,el)=>{const id=$('#gnU')?.value,m=Math.max(1,Math.min(120,parseInt($('#gnM')?.value)||1));o(d,el);if(!id||id==='me'||U(id).bot)return;nitroParty(id,m)}}
+async function nitroParty(id,m){
+ const sv=[srv(),...S.servers].find(x=>x&&!x.live&&x.members.includes(id));
+ const dur=m+' mois de Nitro';
+ if(!sv){const keep={k:'dm',u:id};S.dms[id]=S.dms[id]||[];const lines=await simAI(keep,[dn(id)],null,S.me.name+' vient de t\'offrir '+dur+' : tu es choqué et super content, tu le remercies à fond');pushTo(keep,{id:uid(),a:id,t:Date.now(),x:lineFor(lines,id)||pick(['NAN T\'ES SÉRIEUX ?? merci '+S.me.name+' 😭💎','wesh merci frérot t\'es le meilleur !!','omg le Nitro ?? merci de fou 🙏'])});if(view==='chat')renderChat();return}
+ const c=sv.channels.find(x=>x.name==='général'&&!x.tk)||sv.channels.find(x=>x.t==='text'&&!x.tk);if(!c)return;
+ const keep={k:'srv',s:sv.id,c:c.id},annId=uid();
+ pushTo(keep,{id:annId,a:'llmmsbot',t:Date.now(),x:'',et:'🎁 Cadeau Nitro !',e:S.me.name+' a offert '+dur+' à @'+dn(id)+' 💎',ec:'#ff73fa'});
+ const others=sv.members.filter(x=>x!==id&&!U(x).bot&&!U(x).live&&!S.blocked[x]).sort(()=>Math.random()-.5).slice(0,3);
+ const who=[id,...others];
+ const lines=await simAI(keep,who.map(dn),null,S.me.name+' (le propriétaire) vient d\'offrir '+dur+' à '+dn(id)+'. '+dn(id)+' est choqué et super content, il remercie '+S.me.name+'. Les autres le félicitent, sont un peu jaloux pour rire et demandent gentiment à '+S.me.name+' s\'ils peuvent en avoir aussi.');
+ const FB={me:['NAN T\'ES SÉRIEUX ?? merci '+S.me.name+' 😭💎','wesh merci le boss, t\'es le meilleur !!','omg le Nitro ?? merci de fou 🙏'],ot:['GG '+dn(id)+' t\'as trop de chance 🔥',''+S.me.name+' et moi alors ?? 🥺','le boss est trop généreux','moi aussi je veux du Nitro stp 🙏','respect '+S.me.name+' 👑']};
+ who.forEach((w,i)=>setTimeout(()=>{pushTo(keep,{id:uid(),a:w,t:Date.now(),x:lineFor(lines,w)||pick(i?FB.ot:FB.me)});if(view==='chat'&&ckey(ctx)===ckey(keep))renderChat()},900+i*(1800+Math.random()*1500)));
+ setTimeout(()=>{const mm=boxOf(keep).find(x=>x.id===annId);if(!mm)return;mm.r={'🎉':[...who],'💎':who.slice(0,2),'🔥':others.slice(0,2)};mm.rc={'🎉':Math.ceil(memCount(sv)/20)};save();if(view==='chat'&&ckey(ctx)===ckey(keep))renderChat()},1500);
+ toast('🎉 Les membres de '+sv.name+' réagissent dans #'+c.name);
+}
 
 render();log('Venscord v'+S.ver+' démarré');applyUi();
 {const sp=$('#splash'),tips=['Astuce : écris ||texte|| pour faire un spoiler','Astuce : /morpion et /quiz avec GameBot','Astuce : touche ⋯ sur un message pour créer un fil','Astuce : /work avec EcoBot pour gagner des Orbs','Astuce : ⋯ → Paramètres du salon pour un salon privé','Astuce : la Boutique d\'Orbs a des cadres et des plaques'];sp.querySelector('span').textContent=pick(tips);sp.classList.add('on');requestAnimationFrame(()=>requestAnimationFrame(()=>$('#barI').style.width='100%'));setTimeout(()=>{sp.classList.remove('on');sp.querySelector('span').textContent='Chargement…'},1300)}
