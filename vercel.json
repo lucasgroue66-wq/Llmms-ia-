@@ -14,6 +14,9 @@
     },
     "api/discord.js": {
       "maxDuration": 30
+    },
+    "api/venscord.js": {
+      "maxDuration": 30
     }
   },
   "rewrites": [

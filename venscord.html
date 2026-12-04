@@ -388,7 +388,8 @@ const BADGES=[
  ['accountage','Ancienneté du compte','clock','#a3a0b8'],['gametime','Temps de jeu','pad','#22c55e'],
  ['gamevariety','Variété de jeux','pad','#f97316'],['streaming','Streaming','cam','#a855f7'],
  ['legacy','Ancien pseudo','tag','#94a3b8'],['meadow','Last Meadow Online','leaf','#84cc16'],
- ['venscord','Venscord','bolt','#7c5cff']
+ ['venscord','Venscord','bolt','#7c5cff'],
+ ['arcade','Joueur de l\'Arcade LLMMS','pad','#22c55e'],['millionaire','Millionnaire (Empire)','crown','#facc15'],['brainking','Roi du Brainrot','crown','#ec4899'],['thief','Voleur de brainrots','bolt','#a855f7'],['topflex','Top Flex','star','#f5c84b'],['rebirth','Rebirth Bux','gem','#22c55e']
 ].map(([id,n,s,c])=>({id,n,s,c}));
 const allB=()=>[...BADGES,...(S.cbadges||[])];
 let bgN=0;
@@ -501,7 +502,7 @@ function buildServer(name,color,tk,owner,o={}){
  if(S.tpls?.[tk])return buildFromTpl(name,color,S.tpls[tk],owner,o);
  const chans=TPL[tk][2].map(([cat,n,t='text',lock])=>({id:uid(),name:n,t,...(t!=='voice'?{cat}:{}),...(lock?{lock:['r_admin','r_modo']}:{})})),msgs={};
  const by=n=>chans.find(c=>c.name===n),gen=by('général')||chans[0];
- const sv={id:uid(),name,color,owner,members:[...(owner!=='me'?[owner]:[]),'llmmsbot','welcomebot','ticketbot','ecobot','gamebot'],tag:{t:name.split(/\s+/).map(w=>w[0]).join('').slice(0,4).toUpperCase(),e:'⚡'},prof:{},roles:defRoles(),mroles:{[owner]:['r_admin']},events:[],boosts:0,inv:o.inv||uid(),channels:chans,msgs,voice:[],desc:o.desc||'',fake:o.fake||0,pub:0,
+ const sv={id:uid(),name,color,owner,members:[...(owner!=='me'?[owner]:[]),'llmmsbot','llmmsia','welcomebot','ticketbot','ecobot','gamebot'],tag:{t:name.split(/\s+/).map(w=>w[0]).join('').slice(0,4).toUpperCase(),e:'⚡'},prof:{},roles:defRoles(),mroles:{[owner]:['r_admin']},events:[],boosts:0,inv:o.inv||uid(),channels:chans,msgs,voice:[],desc:o.desc||'',fake:o.fake||0,pub:0,
   welcome:{on:!!by('bienvenue'),ch:(by('bienvenue')||gen).id,msg:'Bienvenue {user} sur {server} ! 🎉 Tu es le membre n°{count}.'},
   tk:{on:!!by('tickets'),ch:(by('tickets')||gen).id},tickets:[],tkn:0,automod:{on:0,words:['insulte','arnaque']},audit:[],xp:{},mutes:{},bans:[]};
  if(by('règles'))msgs[by('règles').id]=[{id:uid(),a:'llmmsbot',t:Date.now(),x:'',et:'📜 Règles',e:'1. Respecte tout le monde\n2. Pas de spam ni de pub\n3. Pas de contenu choquant\n4. Écoute le staff\n5. Amuse-toi !',ec:'#5865f2'}];
@@ -628,7 +629,7 @@ function renderHome(){
  s.channels.filter(c=>c.t!=='voice'&&canSee(s,c)).forEach(c=>{const k=c.cat||'Salons textuels';(cats[k]=cats[k]||[]).push(c)});
  if(!Object.keys(cats).length)cats['Salons textuels']=[];
  const voices=s.channels.filter(c=>c.t==='voice');
- $('#side').innerHTML=`${s.banner?`<div class="sbanner" style="background-image:url(${esc(s.banner)})"></div>`:''}<div class="shead"><span>${s.verified?'<span style="color:var(--good)">✔</span> ':''}${esc(s.name)}<small style="display:block;font-size:12px;color:var(--mute);font-weight:400">${memCount(s).toLocaleString('fr-FR')} membres${isOwner(s)?' · propriétaire':isStaff(s)?' · staff':''}</small></span>${lvl?`<small style="color:#f47fff;font-size:12px;font-weight:600">💎 Niv. ${lvl}</small>`:''}<button class="ib" data-act="quick" aria-label="Recherche rapide">🔍</button><button class="ib" data-act="srvMenu" aria-label="Paramètres du serveur">⋯</button></div>
+ $('#side').innerHTML=`${s.banner?`<div class="sbanner" style="background-image:url(${esc(s.banner)})"></div>`:''}<div class="shead"><span>${s.verified?'<span style="color:var(--good)">✔</span> ':''}${esc(s.name)}<small style="display:block;font-size:12px;color:var(--mute);font-weight:400">${memCount(s).toLocaleString('fr-FR')} membres${s.live?' · 🌐 en ligne':''}${isOwner(s)?' · propriétaire':isStaff(s)?' · staff':''}</small></span>${lvl?`<small style="color:#f47fff;font-size:12px;font-weight:600">💎 Niv. ${lvl}</small>`:''}<button class="ib" data-act="quick" aria-label="Recherche rapide">🔍</button><button class="ib" data-act="srvMenu" aria-label="Paramètres du serveur">⋯</button></div>
  <div class="chs">
   <button class="ch" data-act="events"><b>📅</b>${(s.events||[]).length} événement${(s.events||[]).length>1?'s':''}</button>
   ${Object.entries(cats).map(([k,l])=>`<div class="cat">${esc(k)}<button data-act="newChan" data-ty="text" data-cat="${esc(k)}" aria-label="Créer un salon dans ${esc(k)}">+</button></div>`+l.map(c=>`<button class="ch ${ctx?.c===c.id?'on':''}" data-act="chan" data-c="${c.id}"><b>${c.tk?'🎫':c.t==='news'?'📢':'#'}</b>${esc(c.name)}${c.lock?.length?' <small>🔒</small>':''}</button>`).join('')).join('')}
@@ -647,6 +648,7 @@ const reEsc=v=>v.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
 const mentionsMe=(x,sv)=>!!x&&(/@(everyone|here)\b/.test(x)||new RegExp('@('+[S.me.name,S.me.user,...(sv?rolesOf(sv,'me').map(r=>r.n):[])].map(reEsc).join('|')+')(?![\\p{L}\\d_])','iu').test(x));
 function pushTo(c,m){
  const bx=boxOf(c);bx.push(m);if(bx.length>200)bx.shift();
+ {const lk=liveKey(c);if(lk&&m.a==='me'&&!m._l&&!m.eph&&!(m.x&&m.x.startsWith('/')&&!/^\/ia\b/i.test(m.x)))liveSend(lk,m,{...c})}
  const here=view==='chat'&&ckey(ctx)===ckey(c),sv=c.s&&S.servers.find(x=>x.id===c.s);
  if(m.a!=='me'&&!S.blocked[m.a]&&mentionsMe(m.x||m.e,sv)){(S.inbox=S.inbox||[]).unshift({t:Date.now(),a:m.a,x:(m.x||m.e||'').slice(0,120),c:{...c}});if(S.inbox.length>50)S.inbox.pop()}
  if(m.a!=='me'&&!here&&!S.blocked[m.a]){const k=c.k==='dm'?'dm':c.s,nt=c.k==='dm'?'all':(S.notif?.[c.s]||'mentions');if(!S.cmute?.[c.c]&&nt!=='none'&&(c.k==='dm'||nt==='all'||mentionsMe(m.x||m.e,sv))){S.unread[k]=(S.unread[k]||0)+1;if(S.ui?.snd)beep(880,.08)}}
@@ -782,9 +784,10 @@ function send(v){
  if(S.drafts)delete S.drafts[ckey(keep)];
  if(automodHit(sv,v)){audit(sv,'AutoMod a bloqué un message de '+dn('me'));save();return toast('🛡 AutoMod a bloqué ton message')}
  if(chn?.slow&&!isStaff(sv)){const last=boxOf(keep).filter(m=>m.a==='me').slice(-1)[0];if(last&&Date.now()-last.t<chn.slow*1000)return toast('🐢 Mode lent : attends encore '+Math.ceil((chn.slow*1000-(Date.now()-last.t))/1000)+' s')}
- const myId=uid();pushTo(keep,{id:myId,a:'me',t:Date.now(),x:v,...(replyTo?{rp:replyTo}:{})});if(sv&&S.sim.rx&&isStaff(sv)&&(chn?.t==='news'||/@(everyone|here)\b/.test(v)))annReact(keep,myId,sv);if(/@(everyone|here)\b/.test(v)&&sv&&!isStaff(sv))toast('@everyone ne notifie que si tu es staff');replyTo=null;log('message envoyé');
+ const myId=uid();pushTo(keep,{id:myId,a:'me',t:Date.now(),x:v,...(replyTo?{rp:replyTo}:{})});if(sv&&!sv.live&&S.sim.rx&&isStaff(sv)&&(chn?.t==='news'||/@(everyone|here)\b/.test(v)))annReact(keep,myId,sv);if(/@(everyone|here)\b/.test(v)&&sv&&!isStaff(sv))toast('@everyone ne notifie que si tu es staff');replyTo=null;log('message envoyé');
  S.coins+=2;S.q.msg++;S.stats=S.stats||{msg:0};S.stats.msg++;
  if(sv&&!v.startsWith('/')){sv.xp=sv.xp||{};const before=lvlOf(sv.xp.me||0);sv.xp.me=(sv.xp.me||0)+15+(Math.random()*10|0);const after=lvlOf(sv.xp.me);if(after>before&&sv.members.includes('llmmsbot'))setTimeout(()=>{pushTo(keep,{id:uid(),a:'llmmsbot',t:Date.now(),x:'🎉 GG @'+S.me.name+', tu passes niveau '+after+' !'});if(view==='chat')renderChat()},400)}
+ if(/^\/ia\b/i.test(v)||(!v.startsWith('/')&&/(^|\s)@(ia|llmms ?ia)(?![\p{L}\d_])/iu.test(v))){aiAsk(keep,v.replace(/^\/ia\s*/i,'').trim(),myId);return renderChat()}
  const tkt=chn?.tk&&tkOf(sv,chn.tk);
  if(tkt){if(tkt.st==='open')tkReply(sv,tkt,v);return renderChat()}
  if(v.startsWith('/')){
@@ -792,7 +795,7 @@ function send(v){
   const bot=chanBots().find(b=>U(b).cmds.some(c=>c[0]===cmd.toLowerCase()));
   if(bot)setTimeout(()=>{const old=ctx;ctx=keep;const m=botReply(bot,cmd.toLowerCase(),arg);ctx=old;if(m)pushTo(keep,{id:uid(),t:Date.now(),...m});log(U(bot).name+' : '+cmd);if(view==='chat')renderChat()},500);
   else toast('Aucun bot ne connaît '+cmd+' ici');
- } else if(P('friends')&&!chn?.tk&&chn?.t!=='news'&&!(sv&&S.sim.act===0)){
+ } else if(P('friends')&&!liveKey(keep)&&!chn?.tk&&chn?.t!=='news'&&!(sv&&S.sim.act===0)){
   const pool=(keep.k==='dm'?(U(keep.u).bot?[]:U(keep.u).grp?U(keep.u).grp:[keep.u]):(S.servers.find(x=>x.id===keep.s)?.members||[]).filter(m=>!U(m).bot)).filter(m=>!S.blocked[m]&&!(sv?.mutes?.[m]>Date.now()));
   if(pool.length){const n=keep.k==='dm'?1:Math.min(pool.length,1+(Math.random()*((sv&&isStaff(sv))?3:2)|0)),who=[...pool].sort(()=>Math.random()-.5).slice(0,n);
    if(!P('ghost'))$('#typing').textContent=who.length>1?who.slice(0,2).map(dn).join(' et ')+' écrivent…':dn(who[0])+' est en train d\'écrire…';
@@ -824,6 +827,7 @@ function renderMe(){
  const wish=Object.keys(S.wish||{});
  let tab='';
  if(meTab==='main')tab=`<button class="orbcard" data-act="shopTab" data-t="deco">Solde d'Orbs <span>${ORB} ${S.coins.toLocaleString('fr-FR')}</span></button>
+  ${liveCard()}
   ${S.me.bio?`<div class="card"><small style="color:var(--mute);font-weight:600">BIO</small><div style="white-space:pre-wrap;margin-top:4px">${esc(S.me.bio)}</div></div>`:''}
   <div class="card"><small style="color:var(--mute);font-weight:600">MEMBRE DEPUIS</small><div style="margin-top:4px">🗓 ${esc(fmtD(S.me.since))}</div></div>
   <button class="card" data-act="tab" data-t="friends" style="width:100%;text-align:left;display:flex;align-items:center;gap:10px"><b style="flex:1">Amis · ${fr.length}</b><span style="display:flex">${fr.slice(0,5).map(id=>avatar(id,30).replace('data-act="profile"','').replace('class="av"','class="av" style="margin-left:-8px"')).join('')}</span><span class="ar">›</span></button>`;
@@ -916,7 +920,7 @@ function renderShop(){
   <div class="offer" style="background:linear-gradient(135deg,#c026d3,#7c3aed 60%,#2563eb)">${pfxHtml('stars',8)}<h3>Nitro 💎</h3><ul><li>Badge Nitro</li><li>2 boosts offerts</li><li>Tous les articles « Exclusivité Nitro » : décos, effets, cadre, plaque</li><li>${nitroM} mois (ça s'ajoute)</li></ul><button class="btn" data-act="buy" data-i="nitro" style="position:relative;z-index:3"><span style="display:inline-flex;gap:6px;align-items:center">${ORB} ${(2500*nitroM).toLocaleString('fr-FR')}</span></button></div>
   <div class="list"><div class="row"><span class="ico" style="background:#c026d3">🚀</span><span class="tx">1 boost<small>À utiliser sur n'importe quel serveur</small></span><button class="sm ok" data-act="buy" data-i="b1"><span style="display:inline-flex;gap:5px;align-items:center">${ORB} 300</span></button></div>
   <div class="row"><span class="ico" style="background:#c026d3">🚀</span><span class="tx">5 boosts<small>Le pack malin</small></span><button class="sm ok" data-act="buy" data-i="b5"><span style="display:inline-flex;gap:5px;align-items:center">${ORB} 1 200</span></button></div></div>`;
- $('#shopBody').innerHTML=`<div class="card" style="background:linear-gradient(135deg,#2b2150,var(--panel));display:flex;align-items:center;gap:12px"><i class="orb" style="font-size:44px"></i><div style="flex:1"><small style="color:var(--mute);font-weight:600">SOLDE D'ORBS</small><div class="coin" style="font-size:32px">${S.coins.toLocaleString('fr-FR')}</div></div><button class="sm" data-act="shopTab" data-t="quests">Gagner +</button></div>
+ $('#shopBody').innerHTML=`<div class="card" style="background:linear-gradient(135deg,#2b2150,var(--panel));display:flex;align-items:center;gap:12px"><i class="orb" style="font-size:44px"></i><div style="flex:1"><small style="color:var(--mute);font-weight:600">SOLDE D'ORBS</small><div class="coin" style="font-size:32px">${S.coins.toLocaleString('fr-FR')}</div></div><button class="sm" data-act="shopTab" data-t="quests">Gagner +</button><button class="sm" data-act="buxSheet">🪙 Bux</button></div>
  <div class="chips">${tabs.map(([k,l])=>`<button class="chip ${shopTab===k?'on':''}" data-act="shopTab" data-t="${k}">${l}</button>`).join('')}</div>${body}
  <p style="text-align:center;color:var(--mute);font-size:12px">Orbs fictifs : rien n'est payant, tout se gagne en jouant.</p>`;
 }
@@ -1369,6 +1373,7 @@ const ACT={
  vote:d=>{const m=box().find(x=>x.id===d.m),had=m.poll.o[d.i].v.includes('me');m.poll.o.forEach(o=>{const k=o.v.indexOf('me');if(k>=0)o.v.splice(k,1)});if(!had)m.poll.o[d.i].v.push('me');save();renderChat()},
  postMsg:()=>{const [k,a,b]=$('#pTarget').value.split('|'),au=$('#pAuthor').value,x=$('#pText').value.trim(),et=$('#pTitle').value.trim();if(!x&&!tmpPost&&!et)return toast('Écris un message');const msg={id:uid(),a:au,t:Date.now(),x:et?'':x,...(et?{et,e:x}:{}),...(tmpPost?{img:tmpPost}:{})};if(k==='s'){const sv=S.servers.find(z=>z.id===a);if(au!=='me'&&!U(au).bot&&!sv.members.includes(au))sv.members.push(au);pushTo({k:'srv',s:a,c:b},msg)}else pushTo({k:'dm',u:a},msg);toast('Message posté');log('panel : message posté');$('#pText').value='';$('#pTitle').value='';tmpPost=undefined;$('#pPicOk').textContent=''},
  newServer:()=>open(`<h2>Ajouter un serveur</h2><div class="list">
+  <button class="row" data-act="createLive"><span class="ico" style="background:#0ea5e9">🌐</span><span class="tx">Créer un serveur en ligne<small>Tes potes le rejoignent pour de vrai avec un lien</small></span><span class="ar">›</span></button>
   <button class="row" data-act="createSheet"><span class="ico" style="background:var(--good)">＋</span><span class="tx">Créer mon serveur<small>Avec un modèle Gaming, Communauté, Amis…</small></span><span class="ar">›</span></button>
   <button class="row" data-act="explore"><span class="ico" style="background:var(--acc)">🧭</span><span class="tx">Explorer des serveurs<small>Rejoins des communautés publiques</small></span><span class="ar">›</span></button></div>
   <p class="sub">Rejoindre avec une invitation</p><form id="joinForm" style="display:flex;gap:8px"><input class="fld" id="joinC" placeholder="venscord.gg/robloxfr" style="margin:0" autocomplete="off"><button class="sm ok" style="padding:0 16px">Rejoindre</button></form>
@@ -1516,8 +1521,8 @@ document.addEventListener('click',e=>{
  const f=ACT[el.dataset.act];if(f){e.preventDefault();f(el.dataset,el)}
 });
 document.addEventListener('submit',e=>{
- if(e.target.id==='addForm'){e.preventDefault();addFriend($('#addF').value)}
- if(e.target.id==='joinForm'){e.preventDefault();const c=$('#joinC').value.trim().replace(/^https?:\/\//,'').replace(/^venscord\.gg\//i,'').toLowerCase();if(!c)return;const mine=S.servers.find(x=>x.inv.toLowerCase()===c||x.code===c);if(mine){close();srvId=mine.id;home='srv';go('home');return toast('Tu es déjà dans '+mine.name)}if(DISC.some(d=>d[0]===c))return joinDisc(c);toast('Invitation invalide ou expirée')}
+ if(e.target.id==='addForm'){e.preventDefault();liveAddFriend($('#addF').value)}
+ if(e.target.id==='joinForm'){e.preventDefault();{const raw=$('#joinC').value.trim(),jm=raw.match(/join=([a-z0-9]{6,16})/i)||raw.match(/^([a-z0-9]{8})$/);if(jm&&!S.servers.some(x=>x.inv===jm[1].toLowerCase()&&!x.live)&&!DISC.some(d=>d[0]===jm[1].toLowerCase())){close();return liveJoin(jm[1])}}const c=$('#joinC').value.trim().replace(/^https?:\/\//,'').replace(/^venscord\.gg\//i,'').toLowerCase();if(!c)return;const mine=S.servers.find(x=>x.inv.toLowerCase()===c||x.code===c);if(mine){close();srvId=mine.id;home='srv';go('home');return toast('Tu es déjà dans '+mine.name)}if(DISC.some(d=>d[0]===c))return joinDisc(c);toast('Invitation invalide ou expirée')}
 });
 document.addEventListener('input',e=>{const t=e.target;
  if(t.id==='note'){(S.notes=S.notes||{})[t.dataset.u]=t.value;save();return}
@@ -1558,8 +1563,189 @@ document.addEventListener('change',async e=>{
  }catch(err){toast('Impossible de lire cette image')}
  t.value='';
 });
-$('#sendForm').addEventListener('submit',e=>{e.preventDefault();const v=$('#inp').value.trim();if(!v||!ctx)return;$('#inp').value='';if(editId){const m=box().find(x=>x.id===editId);if(m&&m.x!==v){logEv('✎ Message de '+dn(m.a)+' modifié','Avant : '+m.x+'\nAprès : '+v);m.x=v;m.ed=1;save()}editId=null;return renderChat()}send(v)});
+$('#sendForm').addEventListener('submit',e=>{e.preventDefault();const v=$('#inp').value.trim();if(!v||!ctx)return;$('#inp').value='';if(editId){const m=box().find(x=>x.id===editId);if(m&&m.x!==v){logEv('✎ Message de '+dn(m.a)+' modifié','Avant : '+m.x+'\nAprès : '+v);m.x=v;m.ed=1;save();if(m._l)liveUpd({...ctx},'edit',m.id,{x:v})}editId=null;return renderChat()}send(v)});
 {let h='';for(let i=0;i<40;i++)h+=`<i style="left:${Math.random()*100}%;animation-duration:${4+Math.random()*6}s;animation-delay:-${Math.random()*8}s;width:${3+Math.random()*4}px;height:${3+Math.random()*4}px"></i>`;$('#snow').innerHTML=h}
+/* ========== VENSCORD EN LIGNE (vrais joueurs, via /api/venscord) ========== */
+const API='/api/venscord',canNet=/^https?:$/.test(location.protocol),BOOT=Date.now();
+let ACC=null;try{ACC=JSON.parse(localStorage.getItem('venscord_acc')||'null')}catch(e){}
+const LU=id=>id==='ia'?'llmmsia':id===ACC?.id?'me':'o_'+id;
+const RU=l=>l==='me'?ACC?.id:String(l||'').startsWith('o_')?l.slice(2):null;
+async function api(a,b={}){
+ if(!canNet)throw new Error('ouvre Venscord depuis le site LLMMS pour le mode en ligne');
+ const r=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({a,...(ACC?{id:ACC.id,tok:ACC.tok}:{}),...b})});
+ const j=await r.json().catch(()=>({error:'serveur en ligne injoignable ('+r.status+')'}));
+ if(!r.ok||j.error){const e=new Error(j.error||'erreur '+r.status);e.status=r.status;throw e}return j}
+if(!S.users.llmmsia){S.users.llmmsia={name:'LLMMS IA',user:'llmms.ia#bot',color:'#7c5cff',bio:'Pose-moi une question : /ia ta question, ou écris @IA dans ton message',badges:['venscord'],status:'online',bot:1,since:'2026-12-04',cmds:[['/ia','builtin']]};S.servers.forEach(sv=>{if(!sv.live&&!sv.members.includes('llmmsia'))sv.members.push('llmmsia')})}
+let liveOn=new Set(),liveSince={},liveBusy=0,liveTO=null;const liveDmPending={};
+const mk=d=>d.length+':'+d.slice(-48);
+const myProf=()=>{const m=S.me;return {name:m.name,user:m.user,color:m.color,pic:m.pic||'',banner:m.banner||'',bio:m.bio||'',cs:m.cs||'',game:m.game||'',status:m.status,badges:(m.badges||[]).filter(b=>BADGES.some(x=>x.id===b)),deco:m.deco||'',plate:m.plate||'',nfont:m.nfont||'',nfx:m.nfx||'',ncol:m.ncol||'',since:m.since,nm:m.nm||0}};
+function setRemote(id,p){if(!p||id===ACC?.id)return;const k='o_'+id,o=S.users[k]||{};S.users[k]={...o,...p,ps:p.status,live:1,rid:id,status:liveOn.has(id)?(p.status==='off'?'off':p.status):'off',_at:Date.now()}}
+async function fetchUsers(ids){ids=[...new Set(ids)].filter(i=>i&&i!==ACC?.id&&i!=='ia').slice(0,60);if(!ids.length)return;try{const r=await api('users',{ids});for(const id in r.users)setRemote(id,r.users[id])}catch(e){log('profils en ligne : '+e.message)}}
+async function pushProf(force){
+ if(!ACC)return;const p=myProf(),sig=JSON.stringify(p);if(!force&&sig===S.liveProfSig)return;S.liveProfSig=sig;
+ const out={...p};S.medC=S.medC||{};for(const f of ['pic','banner'])if(out[f]?.startsWith('data:')&&S.medC[mk(out[f])])out[f]=S.medC[mk(out[f])];
+ try{const r=await api('prof',{p:out});for(const f of ['pic','banner'])if(p[f]?.startsWith('data:')&&r.p[f])S.medC[mk(p[f])]=r.p[f];if(r.p.user!==S.me.user){S.me.user=r.p.user;toast('Ce pseudo était pris : tu es @'+r.p.user);S.liveProfSig=JSON.stringify(myProf())}save()}catch(e){S.liveProfSig='';log('profil en ligne : '+e.message)}}
+async function ensureAcc(){
+ if(ACC)return true;
+ try{const r=await api('reg',{p:{...myProf(),pic:'',banner:''}});ACC={id:r.id,tok:r.tok};localStorage.setItem('venscord_acc',JSON.stringify(ACC));if(r.p.user!==S.me.user)S.me.user=r.p.user;save();toast('🌐 Compte en ligne créé : @'+r.p.user);pushProf(1);liveKick();if(view==='me')renderMe();return true}
+ catch(e){toast('Mode en ligne indisponible : '+e.message);return false}}
+/* serveurs en ligne */
+const sigOf=sv=>JSON.stringify({name:sv.name,color:sv.color,desc:sv.desc||'',icon:sv.icon||'',chans:sv.channels.filter(c=>!c.tk).map(c=>({id:c.id,name:c.name,t:c.t,cat:c.cat||'',topic:c.topic||''}))});
+function liveSrv(r,members){
+ let sv=S.servers.find(x=>x.lid===r.id);
+ if(!sv){sv=buildServer(r.name,r.color,'vide','me');Object.assign(sv,{msgs:{},live:1,lid:r.id,id:'L_'+r.id,inv:r.id,members:['llmmsia','gamebot','ecobot']});sv.welcome.on=0;sv.tk.on=0;S.servers.push(sv)}
+ const owner=LU(r.owner);
+ if(members)sv.members=[...new Set([...members.map(LU).filter(x=>x!=='me'),'llmmsia','gamebot','ecobot'])];
+ Object.assign(sv,{name:r.name,color:r.color,desc:r.desc||'',icon:r.icon||'',owner,pub:0,lpub:r.pub,mroles:{...(sv.mroles||{}),[owner]:['r_admin']}});
+ if(owner!=='me')delete sv.mroles.me;
+ sv.channels=r.chans.map(c=>{const o=sv.channels.find(x=>x.id===c.id)||{};const n={...o,...c};if(!c.topic)delete n.topic;return n});
+ sv.fake=(r.n||1)-1-sv.members.length;
+ sv._sig=sigOf(sv);return sv}
+async function liveRefreshSrv(sv){
+ try{const r=await api('srvGet',{sid:sv.lid});liveSrv(r.srv,r.members);await fetchUsers(r.members.filter(i=>!S.users['o_'+i]));save();if(view==='home')renderHome()}
+ catch(e){if(e.status===404){S.servers=S.servers.filter(x=>x!==sv);srvId=S.servers[0]?.id;save();toast(sv.name+' n\'existe plus');renderHome()}}}
+async function liveJoin(code){
+ code=String(code||'').toLowerCase().trim();if(!(await ensureAcc()))return;
+ try{const r=await api('srvJoin',{sid:code});const sv=liveSrv(r.srv,r.members);await fetchUsers(r.members);S.q.join++;srvId=sv.id;home='srv';save();close();go('home');toast('Bienvenue sur '+sv.name+' 🎉')}
+ catch(e){toast('Impossible de rejoindre : '+e.message)}}
+function ownerPush(){for(const sv of S.servers)if(sv.live&&sv.owner==='me'){const sg=sigOf(sv);if(sg===sv._sig)continue;sv._sig=sg;const o=JSON.parse(sg);
+ api('srvSet',{sid:sv.lid,name:o.name,color:o.color,desc:o.desc,icon:o.icon,chans:o.chans}).then(r=>{sv.icon=r.srv.icon||'';sv._sig=sigOf(sv);save()}).catch(e=>toast('Serveur en ligne non mis à jour : '+e.message))}}
+/* messages */
+function liveKey(c){if(!ACC||!c)return null;if(c.k==='srv'){const sv=S.servers.find(x=>x.id===c.s);return sv?.live?'s:'+sv.lid+':'+c.c:null}if(c.k==='dm'){const r=U(c.u).live&&RU(c.u);return r?'d:'+[ACC.id,r].sort().join(':'):null}return null}
+const fromR=m=>{const o={...m,a:LU(m.a),_l:1};if(m.r){o.r={};for(const e in m.r)o.r[e]=m.r[e].map(LU)}if(m.poll)o.poll={...m.poll,o:m.poll.o.map(x=>({...x,v:x.v.map(LU)}))};return o};
+function liveMerge(c,list){
+ if(!list?.length)return;const bx=boxOf(c),here=view==='chat'&&ckey(ctx)===ckey(c),sv=c.s&&S.servers.find(x=>x.id===c.s);
+ for(const m of list){const lm=fromR(m),i=bx.findIndex(x=>x.id===m.id);
+  if(i>=0){bx[i]={...lm,...(bx[i].tr?{tr:bx[i].tr}:{})};continue}
+  bx.push(lm);if(lm.a==='me')continue;
+  const ment=mentionsMe(lm.x,sv),recent=lm.t>BOOT-60000;
+  if(ment&&recent){(S.inbox=S.inbox||[]).unshift({t:Date.now(),a:lm.a,x:(lm.x||'').slice(0,120),c:{...c}});if(S.inbox.length>50)S.inbox.pop()}
+  if(!here&&recent){const k=c.k==='dm'?'dm':c.s;S.unread[k]=(S.unread[k]||0)+1;if(S.ui?.snd)beep(880,.08)}
+  if(recent&&(document.hidden||!here)&&(c.k==='dm'||ment)&&window.Notification&&Notification.permission==='granted'){try{new Notification(dn(lm.a)+(c.k==='dm'?'':' · '+(sv?.name||'')),{body:(lm.x||'📎 Pièce jointe').slice(0,140),icon:'/icon-192.png',tag:ckey(c)})}catch(e){}}
+ }
+ bx.sort((a,b)=>a.t-b.t);while(bx.length>200)bx.shift();save();
+ if(here&&!$('#shade').classList.contains('on'))renderChat();if(view==='home')renderHome();
+}
+function liveSend(ck,m,c){
+ const o={id:m.id};['x','rp','fw','img','imgs','gif','au','vo','st','poll'].forEach(k=>{if(m[k]!=null&&m[k]!=='')o[k]=m[k]});
+ if(o.st&&!/^b[1-9]$/.test(o.st)){const k=stkById(o.st);delete o.st;if(k?.pic)o.img=k.pic;else if(!o.x)return}
+ if(o.poll)o.poll={q:o.poll.q,o:o.poll.o.map(x=>({t:x.t}))};
+ api('post',{ck,m:o}).then(r=>liveMerge(c,[r.m])).catch(e=>{m.fail=1;save();toast('⚠️ Message pas envoyé : '+e.message);if(view==='chat')renderChat()})}
+function liveUpd(c,op,mid,extra){const ck=liveKey(c);if(!ck)return;api('upd',{ck,mid,op,...extra}).then(r=>liveMerge(c,[r.m])).catch(e=>toast('⚠️ '+e.message))}
+function liveKick(ms=300){clearTimeout(liveTO);liveTO=setTimeout(liveTick,ms)}
+async function liveTick(){
+ let next=12000;
+ try{
+  if(!ACC||!canNet||document.hidden||liveBusy)return;liveBusy=1;
+  ownerPush();pushProf();
+  {const sv=srv();if(view==='home'&&home==='srv'&&sv?.live&&Date.now()-(sv._rt||0)>45000){sv._rt=Date.now();liveRefreshSrv(sv)}}
+  const cur=view==='chat'&&ctx&&liveKey(ctx),subs=[];
+  if(cur){subs.push({ck:cur,c:{...ctx}});next=3000}
+  for(const o of Object.keys(liveDmPending)){if(subs.length>=3)break;const ck='d:'+[ACC.id,o].sort().join(':');if(ck!==cur)subs.push({ck,c:{k:'dm',u:'o_'+o},o})}
+  const r=await api('sync',{subs:subs.map(s=>({ck:s.ck,since:liveSince[s.ck]||0}))});
+  liveOn=new Set(r.on);
+  const need=[...r.on,...Object.keys(r.dmi)].filter(id=>!S.users['o_'+id]||Date.now()-(S.users['o_'+id]._at||0)>300000);
+  subs.forEach(s=>(r.ch[s.ck]?.msgs||[]).forEach(m=>{if(!S.users['o_'+m.a])need.push(m.a)}));
+  await fetchUsers(need);
+  for(const k in S.users){const u=S.users[k];if(u.live)u.status=liveOn.has(u.rid)?(u.ps==='off'?'off':u.ps||'online'):'off'}
+  S.liveDm=S.liveDm||{};
+  for(const s of subs){const d=r.ch[s.ck];if(!d)continue;if(s.c.k==='dm'){S.dms[s.c.u]=S.dms[s.c.u]||[];S.friends[s.c.u]=S.friends[s.c.u]||'ok'}liveMerge(s.c,d.msgs);liveSince[s.ck]=Math.max(liveSince[s.ck]||0,d.sq);if(s.c.k==='dm'){const o=RU(s.c.u);delete liveDmPending[o];S.liveDm[o]=Math.max(S.liveDm[o]||0,d.sq)}}
+  for(const [o,sq] of Object.entries(r.dmi)){if(sq>(S.liveDm[o]||0)){if(cur&&cur==='d:'+[ACC.id,o].sort().join(':'))S.liveDm[o]=sq;else{liveDmPending[o]=sq;next=Math.min(next,1500)}}}
+  save();if(view==='friends')renderFriends();if(view==='home')renderHome();
+ }catch(e){if(e.status===401){ACC=null;localStorage.removeItem('venscord_acc');toast('Session en ligne expirée : reconnecte-toi dans Toi')}log('en ligne : '+e.message);next=20000}
+ finally{liveBusy=0;clearTimeout(liveTO);liveTO=setTimeout(liveTick,next)}
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)liveKick(100)});
+/* bot IA */
+async function aiAsk(c,q,rp){
+ if(!q){pushTo(c,{id:uid(),a:'llmmsia',t:Date.now(),x:'Pose-moi une question 🙂 Ex : /ia c\'est quoi le meilleur jeu Roblox ?',eph:1});return renderChat()}
+ if(!(await ensureAcc()))return;
+ $('#typing').textContent='LLMMS IA est en train d\'écrire…';
+ const hist=boxOf(c).filter(m=>!m.del&&m.x&&!m.eph).slice(-13,-1).map(m=>({role:m.a==='llmmsia'?'assistant':'user',content:(m.a==='llmmsia'?'':dn(m.a)+' : ')+m.x}));
+ const ck=liveKey(c);
+ try{const r=await api('ai',{q,hist,rp,...(ck?{ck}:{})});if(r.m)liveMerge(c,[r.m]);else pushTo(c,{id:uid(),a:'llmmsia',t:Date.now(),x:r.text,...(rp?{rp}:{})})}
+ catch(e){pushTo(c,{id:uid(),a:'llmmsia',t:Date.now(),x:'😵 '+e.message,eph:1})}
+ $('#typing').textContent='';if(view==='chat')renderChat()}
+/* amis en ligne */
+async function liveAddFriend(v){
+ v=String(v||'').trim().replace(/^@/,'');if(!v)return;
+ if(ACC&&canNet){try{const r=await api('find',{user:v});if(r.id===ACC.id)return toast('C\'est toi ça 😄');setRemote(r.id,r.p);S.friends['o_'+r.id]='ok';S.dms['o_'+r.id]=S.dms['o_'+r.id]||[];save();toast('✅ @'+r.p.user+' ajouté : tu peux lui écrire en MP');$('#addF')&&($('#addF').value='');return renderFriends()}catch(e){if(e.status!==404)return toast(e.message)}}
+ addFriend(v)}
+/* sauvegarde en ligne */
+const cloudData=()=>{const d=JSON.parse(JSON.stringify(S));d.servers.forEach(sv=>{if(sv.live)sv.msgs={}});delete d.cloudT;delete d.liveProfSig;return d};
+let cloudSig='',cloudPending=null;
+async function cloudSave(quiet){if(!ACC)return quiet||toast('Crée d\'abord ton compte en ligne');try{const d=cloudData(),sg=JSON.stringify(d);if(quiet&&sg===cloudSig)return;const r=await api('save',{data:d});cloudSig=sg;S.cloudT=r.t;save();if(!quiet){toast('☁️ Sauvegardé en ligne');if(view==='me')renderMe()}}catch(e){if(!quiet)toast('Sauvegarde impossible : '+e.message)}}
+async function cloudLoad(){try{const r=await api('load');if(!r.data)return toast('Aucune sauvegarde en ligne pour ce compte');cloudPending=r.data;open(`<h2>☁️ Sauvegarde trouvée</h2><p style="color:var(--mute)">Sauvegarde du ${esc(new Date(r.t).toLocaleString('fr-FR'))} : ${(r.data.servers||[]).length} serveur(s), ${(r.data.coins||0).toLocaleString('fr-FR')} Orbs.<br>Elle va remplacer ce qu'il y a sur cet appareil.</p><button class="btn" data-act="cloudApply">Récupérer cette sauvegarde</button><button class="btn ghost" data-act="close">Annuler</button>`)}catch(e){toast('Impossible : '+e.message)}}
+setInterval(()=>cloudSave(1),180000);
+/* badges de l'Arcade + Bux */
+const rdLS=k=>{try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}};
+const ARC=[['arcade','Joue à 3 jeux de l\'Arcade',()=>['empire_mil2','cashtycoon_llmms1','brainrot_llmms1','stealbrainrot1','flexsim1','idlebux1','llmmsdonate1','telephone1','disko1','vie1','gangcity1','footlegende1'].filter(k=>rdLS(k)).length>=3],
+ ['millionaire','1 000 000 € dans Empire Millionnaire',()=>(rdLS('empire_mil2')?.cash||0)>=1e6],
+ ['brainking','10 brainrots dans Brainrot Clicker',()=>Object.keys(rdLS('brainrot_llmms1')?.seen||{}).length>=10],
+ ['thief','Vole 10 brainrots dans Steal a Brainrot',()=>(rdLS('stealbrainrot1')?.stolen||0)>=10],
+ ['topflex','5 objets de bling dans Flex Simulator',()=>{const f=rdLS('flexsim1');return Object.keys(f?.items||{}).length>=5||(f?.rb||0)>=1}],
+ ['rebirth','Fais un rebirth dans Idle Bux',()=>(rdLS('idlebux1')?.rb||0)>=1]];
+function arcadeCheck(){S.arcB=S.arcB||{};const nw=ARC.filter(([k,,f])=>!S.arcB[k]&&f());if(!nw.length)return;nw.forEach(([k])=>{S.arcB[k]=1;if(!S.me.badges.includes(k))S.me.badges.push(k)});save();toast('🏅 Nouveau badge : '+nw.map(([k])=>BADGES.find(x=>x.id===k)?.n).join(', '))}
+const BUX_RATE=100,BUX_DAY=5000;
+function sheetBux(){const b=rdLS('idlebux1'),bux=Math.floor(b?.bux||0),t=new Date().toLocaleDateString('sv'),used=S.buxDay?.d===t?S.buxDay.n:0,left=BUX_DAY-used,canO=Math.min(left,Math.floor(bux/BUX_RATE));
+ open(`<h2>🪙 Bux → ${ORB} Orbs</h2><p style="color:var(--mute);margin-top:0">Tes Bux d'Idle Bux deviennent des Orbs pour la Boutique. ${BUX_RATE} Bux = 1 Orb, jusqu'à ${BUX_DAY.toLocaleString('fr-FR')} Orbs par jour.</p>
+ <div class="card" style="display:flex;justify-content:space-between"><span>Tes Bux<br><b style="font-size:22px">🪙 ${bux.toLocaleString('fr-FR')}</b></span><span style="text-align:right">Encore aujourd'hui<br><b style="font-size:22px">${ORB} ${left.toLocaleString('fr-FR')}</b></span></div>
+ ${b?[100,1000,canO].filter((n,i,a)=>n>0&&n<=canO&&a.indexOf(n)===i).map(n=>`<button class="btn" data-act="buxConv" data-n="${n}">Convertir ${(n*BUX_RATE).toLocaleString('fr-FR')} Bux → ${n.toLocaleString('fr-FR')} Orbs</button>`).join('')||'<p class="empty">Pas assez de Bux (ou limite du jour atteinte)</p>':'<a class="btn" href="/bux.html" style="text-align:center;text-decoration:none">Jouer à Idle Bux pour gagner des Bux</a>'}
+ <p class="sub">Badges de l'Arcade</p><div class="list">${ARC.map(([k,l,f])=>{const ok=f();return `<div class="row"><span style="width:26px;height:26px;display:block">${bSvg(k,S.me)}</span><span class="tx">${esc(BADGES.find(x=>x.id===k)?.n||k)}<small>${esc(l)}</small></span>${ok?'✅':'🔒'}</div>`}).join('')}</div>
+ <a class="btn ghost" href="/jeux.html" style="text-align:center;text-decoration:none">Ouvrir l'Arcade</a>`)}
+/* carte « en ligne » dans Toi */
+function liveCard(){
+ if(!canNet)return `<div class="card"><h3>🌐 Venscord en ligne</h3><small style="color:var(--mute)">Ouvre Venscord depuis le site LLMMS pour parler avec de vrais joueurs.</small></div>`;
+ if(!ACC)return `<div class="card"><h3>🌐 Venscord en ligne</h3><p style="margin:0 0 6px;color:var(--mute);font-size:14px">Crée ton compte pour parler avec de vrais joueurs, créer des serveurs que tes potes rejoignent, et sauvegarder ton profil en ligne.</p><button class="btn" data-act="accCreate">Créer mon compte en ligne</button><p class="sub">Déjà un compte sur un autre appareil ?</p><form id="loginForm" style="display:flex;gap:8px"><input class="fld" id="loginC" placeholder="Ton code de connexion" style="margin:0" autocomplete="off"><button class="sm ok" style="padding:0 14px">OK</button></form></div>`;
+ return `<div class="card"><h3>🌐 En ligne : @${esc(S.me.user)}</h3><small style="color:var(--mute)">${liveOn.size} joueur${liveOn.size>1?'s':''} en ligne · ☁️ ${S.cloudT?'sauvegardé le '+esc(new Date(S.cloudT).toLocaleString('fr-FR',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})):'jamais sauvegardé'}</small>
+ <div class="rxs" style="margin-top:10px"><button class="sm ok" data-act="cloudSave">☁️ Sauvegarder</button><button class="sm" data-act="cloudLoad">📥 Récupérer</button><button class="sm" data-act="accCode">🔑 Mon code</button>${window.Notification&&Notification.permission!=='granted'?'<button class="sm" data-act="notifOn">🔔 Notifs</button>':''}<button class="sm no" data-act="accOut">Déconnexion</button></div>
+ <small style="display:block;color:var(--mute);margin-top:8px">Ton code de connexion sert à retrouver ton compte sur un autre appareil. Ne le donne à personne.</small></div>`}
+/* actions */
+Object.assign(ACT,{
+ accCreate:async()=>{if(await ensureAcc()){liveBoot();renderMe()}},
+ accCode:()=>open(`<h2>🔑 Ton code de connexion</h2><p style="color:var(--mute)">Colle-le dans Toi → « Déjà un compte » sur ton autre appareil. Ne le donne à personne : avec ce code, on peut parler à ta place.</p><div class="card" style="font-family:monospace;word-break:break-all">${esc(ACC.id+'.'+ACC.tok)}</div><button class="btn" data-act="accCopy">Copier</button>`),
+ accCopy:()=>copy(ACC.id+'.'+ACC.tok),
+ accOut:()=>open(`<h2>Se déconnecter ?</h2><p style="color:var(--mute)">Garde ton code de connexion avant, sinon tu ne pourras plus revenir sur ce compte.</p><button class="btn" data-act="accCode">Voir mon code</button><button class="btn red" data-act="accOutOk">Me déconnecter</button>`),
+ accOutOk:()=>{ACC=null;localStorage.removeItem('venscord_acc');S.servers=S.servers.filter(x=>!x.live);srvId=S.servers[0]?.id;save();close();toast('Déconnecté du mode en ligne');go('me')},
+ cloudSave:()=>cloudSave(),cloudLoad:()=>cloudLoad(),
+ cloudApply:()=>{if(!cloudPending)return;localStorage.setItem('venscord2',JSON.stringify(cloudPending));location.reload()},
+ notifOn:()=>{try{Notification.requestPermission().then(p=>{toast(p==='granted'?'🔔 Notifications activées':'Notifications refusées');if(view==='me')renderMe()})}catch(e){toast('Notifications pas disponibles ici')}},
+ buxSheet:()=>sheetBux(),
+ buxConv:d=>{const n=+d.n,b=rdLS('idlebux1'),t=new Date().toLocaleDateString('sv');if(S.buxDay?.d!==t)S.buxDay={d:t,n:0};if(!b||b.bux<n*BUX_RATE||S.buxDay.n+n>BUX_DAY)return toast('Pas possible');b.bux-=n*BUX_RATE;localStorage.setItem('idlebux1',JSON.stringify(b));S.buxDay.n+=n;S.coins+=n;save();toast('+'+n.toLocaleString('fr-FR')+' Orbs 🎉');sheetBux();if(view==='shop')renderShop()},
+ createLive:()=>open(`<h2>🌐 Serveur en ligne</h2><p style="color:var(--mute);margin-top:0">Un vrai serveur : tu partages le lien, tes potes le rejoignent et vous parlez ensemble pour de vrai.</p><label class="l" for="lName">Nom du serveur</label><input class="fld" id="lName" placeholder="Le serveur de ${esc(S.me.name)}" maxlength="40"><label class="l" for="lDesc">Description</label><input class="fld" id="lDesc" placeholder="On parle de quoi ici ?" maxlength="200"><label class="l">Couleur de l'icône</label>${colorPick(COLORS[0],'live')}<label style="display:flex;gap:8px;align-items:center;margin:4px 0 8px"><input type="checkbox" id="lPub" checked> Visible dans « Explorer »</label><button class="btn" data-act="createLiveOk">Créer</button>`),
+ createLiveOk:async()=>{const name=$('#lName').value.trim()||'Le serveur de '+S.me.name,desc=$('#lDesc').value.trim(),color=pickedColor('live')||COLORS[0],pub=$('#lPub').checked?1:0;if(!(await ensureAcc()))return;
+  try{const r=await api('srvNew',{name,desc,color,pub});const sv=liveSrv(r.srv,[]);srvId=sv.id;home='srv';save();close();go('home');open(`<h2>🎉 ${esc(sv.name)} est en ligne</h2><p style="color:var(--mute)">Envoie ce lien à tes potes pour qu'ils te rejoignent :</p><div class="card" style="word-break:break-all;font-family:monospace">${esc(location.origin+'/venscord.html?join='+sv.lid)}</div><button class="btn" data-act="copyInv">Copier le lien</button>`)}catch(e){toast('Création impossible : '+e.message)}},
+ liveJoin:d=>liveJoin(d.c),
+});
+{const w=(k,f)=>{const o=ACT[k];ACT[k]=(d,el)=>f(o,d||{},el)};
+ w('chan',(o,d,el)=>{o(d,el);liveKick(50)});
+ w('dm',(o,d,el)=>{o(d,el);liveKick(50)});
+ w('srv',(o,d,el)=>{o(d,el);const sv=S.servers.find(x=>x.id===d.s);if(sv?.live)liveRefreshSrv(sv)});
+ for(const k of ['react','vote','pin'])w(k,(o,d,el)=>{const c=ctx&&{...ctx},m=box().find(x=>x.id===d.m);o(d,el);if(m?._l&&liveKey(c))liveUpd(c,k,d.m,{e:d.e,i:+d.i})});
+ w('del',(o,d,el)=>{const c={...ctx},m=box().find(x=>x.id===d.m);if(m?._l&&liveKey(c)){if(m.a!=='me'&&!(c.k==='srv'&&isOwner(cs())))return toast('Tu ne peux supprimer que tes messages');o(d,el);liveUpd(c,'del',d.m)}else o(d,el)});
+ w('copyInv',(o,d,el)=>{const sv=srv();if(sv?.live)return copy(location.origin+'/venscord.html?join='+sv.lid);o(d,el)});
+ w('delSrv',(o,d,el)=>{const sv=srv();if(sv?.live)api('srvDel',{sid:sv.lid}).catch(e=>toast(e.message));o(d,el)});
+ w('leaveSrv',(o,d,el)=>{const sv=srv();if(sv?.live)api('srvLeave',{sid:sv.lid}).catch(e=>toast(e.message));o(d,el)});
+ for(const k of ['modKick','modBan'])w(k,(o,d,el)=>{const sv=d.from?srv():profileServer()||srv();if(sv?.live){if(sv.owner!=='me')return toast('Seul le propriétaire peut faire ça ici');if(d.u.startsWith('o_'))api('srvKick',{sid:sv.lid,u:RU(d.u),ban:k==='modBan'?1:0}).catch(e=>toast(e.message))}o(d,el)});
+ w('editSave',(o,d,el)=>{o(d,el);pushProf()});
+ w('explore',(o,d,el)=>{o(d,el);if(!canNet)return;api('srvList').then(r=>{const h=$('#sheet h2');if(!h||!$('#shade').classList.contains('on'))return;
+  h.insertAdjacentHTML('afterend',`<p class="sub">🌐 En ligne · de vrais joueurs</p>${r.list.map(s=>{const j=S.servers.find(x=>x.lid===s.id);return `<div class="dcard"><div class="bn" style="background:linear-gradient(135deg,${esc(s.color)},#0f0e17)${s.icon?`;background-image:url(${esc(s.icon)});background-size:cover`:''}"></div><div class="in"><div class="ic" style="background:${esc(s.color)}">${esc(s.name.split(/\s+/).map(w=>w[0]).join('').slice(0,2).toUpperCase())}</div><h3>${esc(s.name)}</h3>${s.desc?`<p>${esc(s.desc)}</p>`:''}<p>👥 ${s.n} membre${s.n>1?'s':''}</p>${j?`<button class="btn ghost" data-act="srvOpen" data-s="${j.id}">Déjà rejoint · Ouvrir</button>`:`<button class="btn" data-act="liveJoin" data-c="${esc(s.id)}">Rejoindre</button>`}</div></div>`}).join('')||'<p class="empty">Aucun serveur en ligne pour l\'instant. Crée le premier !</p>'}<p class="sub">Communautés de démo</p>`)}).catch(()=>{})});
+ /* vrais messages vocaux avec le micro */
+ let rec=null,recStream=null;const stopRec=()=>{try{rec&&rec.state!=='inactive'&&rec.stop()}catch(e){}recStream?.getTracks().forEach(t=>t.stop());recStream=null};
+ w('vrec',async(o,d,el)=>{o(d,el);rec=null;if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder)return;try{recStream=await navigator.mediaDevices.getUserMedia({audio:true});const mt=['audio/webm;codecs=opus','audio/ogg;codecs=opus','audio/mp4'].find(t=>MediaRecorder.isTypeSupported?.(t));const ch=[];rec=new MediaRecorder(recStream,{...(mt?{mimeType:mt}:{}),audioBitsPerSecond:24000});rec._ch=ch;rec.ondataavailable=e=>{if(e.data.size)ch.push(e.data)};rec.start(250);const p=$('#sheet p');if(p)p.textContent='🎙 Le micro enregistre (59 s max)'}catch(e){rec=null;recStream=null}});
+ w('vrecSend',(o,d,el)=>{if(!rec)return o(d,el);clearInterval(vrecT);const r=rec,secs=Math.max(1,Math.min(vrecS,59)),c={...ctx};rec=null;close();r.onstop=()=>{const fr=new FileReader();fr.onload=()=>{pushTo(c,{id:uid(),a:'me',t:Date.now(),x:'',vo:secs,au:fr.result});if(view==='chat')renderChat()};fr.readAsDataURL(new Blob(r._ch,{type:r.mimeType||'audio/webm'}))};try{r.stop()}catch(e){}recStream?.getTracks().forEach(t=>t.stop());recStream=null});
+ w('vrecStop',(o,d,el)=>{if(rec){rec.onstop=null;stopRec();rec=null}o(d,el)});
+ w('playVo',(o,d,el)=>{const m=box().find(x=>x.id===d.m);if(!m?.au)return o(d,el);const a=new Audio(m.au);el.classList.add('on');a.ontimeupdate=()=>el.style.setProperty('--p',(a.currentTime/(a.duration&&isFinite(a.duration)?a.duration:m.vo))*100+'%');a.onended=a.onerror=()=>{el.classList.remove('on');el.style.setProperty('--p','0%')};a.play().catch(()=>toast('Lecture impossible'))});
+}
+document.addEventListener('submit',async e=>{if(e.target.id!=='loginForm')return;e.preventDefault();const v=$('#loginC').value.trim(),m=v.match(/^([a-z0-9_-]{3,24})\.([a-z0-9]{10,64})$/i);if(!m)return toast('Code invalide');const old=ACC;ACC={id:m[1],tok:m[2]};try{await api('login');localStorage.setItem('venscord_acc',JSON.stringify(ACC));toast('🌐 Connecté !');await liveBoot();cloudLoad()}catch(err){ACC=old;toast('Connexion impossible : '+err.message)}});
+async function liveBoot(){
+ arcadeCheck();if(!ACC||!canNet)return;
+ try{const r=await api('srvMine'),ids=new Set(r.list.map(s=>s.id));r.list.forEach(s=>liveSrv(s));S.servers=S.servers.filter(sv=>!sv.live||ids.has(sv.lid));if(!S.servers.find(x=>x.id===srvId))srvId=S.servers[0]?.id;save();render()}
+ catch(e){if(e.status===401){ACC=null;localStorage.removeItem('venscord_acc');toast('Reconnecte-toi au mode en ligne (Toi)')}}
+ pushProf();liveKick(400)}
+liveBoot().then(()=>{const j=new URLSearchParams(location.search).get('join');if(j){history.replaceState(null,'',location.pathname);liveJoin(j)}});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)arcadeCheck()});
+
 render();log('Venscord v'+S.ver+' démarré');applyUi();
 {const sp=$('#splash'),tips=['Astuce : écris ||texte|| pour faire un spoiler','Astuce : /morpion et /quiz avec GameBot','Astuce : touche ⋯ sur un message pour créer un fil','Astuce : /work avec EcoBot pour gagner des Orbs','Astuce : ⋯ → Paramètres du salon pour un salon privé','Astuce : la Boutique d\'Orbs a des cadres et des plaques'];sp.querySelector('span').textContent=pick(tips);sp.classList.add('on');requestAnimationFrame(()=>requestAnimationFrame(()=>$('#barI').style.width='100%'));setTimeout(()=>{sp.classList.remove('on');sp.querySelector('span').textContent='Chargement…'},1300)}
 if(S.seenNews!=='v6'){S.seenNews='v6';save();setTimeout(()=>open(`<div style="font-size:46px;margin:4px 0">${ORB.replace('class="orb"','class="orb" style="font-size:56px"')}</div><h2 style="margin:0 0 6px">Nouveau : la boutique d'Orbs !</h2><p style="color:var(--mute);margin:0 0 12px;text-align:left;font-size:14px">• Décorations d'avatar, effets, cadres et plaques<br>• Styles de nom (polices et effets)<br>• Thème de profil, pronoms, tag de serveur<br>• Profils par serveur et liste de souhaits<br>• On t'offre 1 000 Orbs pour commencer 🎁</p><button class="btn" data-act="introGo">Découvrir la Boutique</button><button class="btn ghost" data-act="close">Plus tard</button>`,{center:1}),900)}
