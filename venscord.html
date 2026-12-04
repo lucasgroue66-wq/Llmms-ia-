@@ -648,6 +648,7 @@ const reEsc=v=>v.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
 const mentionsMe=(x,sv)=>!!x&&(/@(everyone|here)\b/.test(x)||new RegExp('@('+[S.me.name,S.me.user,...(sv?rolesOf(sv,'me').map(r=>r.n):[])].map(reEsc).join('|')+')(?![\\p{L}\\d_])','iu').test(x));
 function pushTo(c,m){
  const bx=boxOf(c);bx.push(m);if(bx.length>200)bx.shift();
+ if(m.a==='me'&&!m.x&&(m.vo||m.img||m.imgs)&&!liveKey(c))setTimeout(()=>simTrigger({...c},m.vo?'[message vocal de '+m.vo+' s : tu ne peux pas savoir ce qu\'il dit]':'[il envoie une photo]',m.id),400);
  {const lk=liveKey(c);if(lk&&m.a==='me'&&!m._l&&!m.eph&&!(m.x&&m.x.startsWith('/')&&!/^\/ia\b/i.test(m.x)))liveSend(lk,m,{...c})}
  const here=view==='chat'&&ckey(ctx)===ckey(c),sv=c.s&&S.servers.find(x=>x.id===c.s);
  if(m.a!=='me'&&!S.blocked[m.a]&&mentionsMe(m.x||m.e,sv)){(S.inbox=S.inbox||[]).unshift({t:Date.now(),a:m.a,x:(m.x||m.e||'').slice(0,120),c:{...c}});if(S.inbox.length>50)S.inbox.pop()}
@@ -1755,12 +1756,11 @@ function simHist(c){return boxOf(c).filter(m=>!m.del&&!m.eph&&(m.x||m.et)).slice
 async function simAI(c,names,q,topic){
  if(!canNet||Date.now()<simOffUntil||!(await ensureAcc(1)))return null;
  const sv=c.s&&S.servers.find(x=>x.id===c.s),ch=sv?.channels.find(x=>x.id===c.c);
- simBusy++;try{const r=await api('ai',{q,hist:simHist(c),sim:{names,srv:sv?.name||'messages privés',ch:ch?.name||'',topic}});return r.lines?.length?r.lines:null}
- catch(e){log('IA membres : '+e.message);simOffUntil=Date.now()+(e.status===429?3600000:60000);return null}finally{simBusy--}}
+ simBusy++;try{for(let k=0;k<2;k++){try{const r=await api('ai',{q,hist:simHist(c),sim:{names,srv:sv?.name||'messages privés',ch:ch?.name||'',topic}});if(r.lines?.length)return r.lines}catch(e){log('IA membres : '+e.message);if(e.status===429){simOffUntil=Date.now()+3600000;return null}if(e.status===401||e.status===400)return null}}return null}finally{simBusy--}}
 const lineFor=(lines,w)=>lines?.find(l=>l.n.toLowerCase()===dn(w).toLowerCase())?.x;
 async function simReply(keep,who,v,sv,myId){
  const t0=Date.now(),lines=await simAI(keep,who.map(dn),v);
- const used=new Set(),out=who.map(w=>{let x=lineFor(lines,w);for(let k=0;!x||used.has(x);k++){x=smartReply(v,sv);if(k>6)break}used.add(x);return [w,x]}),wait=Math.max(0,1100-(Date.now()-t0));
+ const used=new Set(),out=who.map(w=>{let x=lineFor(lines,w);if(!x){x=ctxReply(v,sv,w,keep,used);}used.add(x);return [w,x]}),wait=Math.max(0,1100-(Date.now()-t0));
  out.forEach(([w,x],i)=>setTimeout(()=>{if(i===out.length-1)$('#typing').textContent='';if(automodHit(sv,x))return;pushTo(keep,{id:uid(),a:w,t:Date.now(),x,...(keep.k!=='dm'&&i===0?{rp:myId}:{})});if(view==='chat')renderChat()},wait+i*(1200+Math.min(2600,x.length*40))));
 }
 async function simAmbient(sv,c,talk){
@@ -1771,6 +1771,34 @@ async function simAmbient(sv,c,talk){
   if(lines){let k=0;lines.forEach(l=>{const w=who.find(x=>dn(x).toLowerCase()===l.n.toLowerCase());if(w)say(w,l.x,(k++)*(2600+Math.random()*2400))});return}}
  const d=pick(DIALOGS).slice(0,who.length>1?3:1);d.forEach((x,i)=>say(who[i%who.length],x.replace('{me}',S.me.name),i*(3000+Math.random()*3000)));
 }
+function ctxReply(v,sv,w,c,used){
+ const t=(v||'').toLowerCase(),me=S.me.name,bx=boxOf(c),said=new Set(bx.slice(-20).filter(m=>m.a===w).map(m=>m.x));
+ const prev=[...bx].reverse().slice(1,6).find(m=>m.a===w&&m.x),pq=prev&&/\?\s*$/.test(prev.x)?prev.x.toLowerCase():'';
+ const P=[];
+ const yes=/^(oui|oe|ouais|ouai|yes|grave|carrément|carrement|ok|vas[- ]y|bien sûr|bien sur|en vrai|évidemment|evidemment|of course|yep)\b/.test(t),no=/^(non|nan|nn|pas|jamais|bof|j'?peux pas|je peux pas)\b/.test(t);
+ if(t.startsWith('[')&&t.includes('vocal'))P.push('j\'peux pas écouter là je suis en cours, tu peux écrire ?','attends je mets mes écouteurs 🎧','ok bien reçu ton vocal 👍 je te réponds en écrit','ta voix est trop drôle '+me+' 😂','j\'ai écouté, t\'as raison franchement');
+ else if(t.startsWith('[')&&t.includes('photo'))P.push('elle est trop bien ta photo','c\'est où ça ??','ouah trop stylé 😮','envoie-en d\'autres !');
+ else if(pq&&yes){if(/roblox|jou|game|partie|fortnite|minecraft/.test(pq))P.push('trop bien, je t\'invite vers 21h alors 🎮','go, je lance le jeu et je t\'ajoute','parfait ! tu joues à quel jeu Roblox en ce moment ?');else if(/ça va|ca va|sa va|bien ou quoi/.test(pq))P.push('cool ! tu fais quoi de beau aujourd\'hui ?','tant mieux frérot, moi ça va aussi');else P.push('ah trop bien ! raconte un peu','ok ça marche 👍','yes, c\'est ce que je pensais');}
+ else if(pq&&no){P.push('ah dommage… une autre fois alors','ok tkt, demain peut-être ?','pourquoi pas ?');}
+ if(!P.length){
+  if(/\b(sa va|ça va|ca va|cv|sava|bien ou quoi|bien ou bien|la forme)\b/.test(t))P.push('ça va bien et toi ?','tranquille, je suis sur Roblox là, et toi ?','oui ça va, un peu fatigué des cours mais ça va','bien bien ! quoi de neuf ?');
+  if(/\b(salut|wesh|yo|bonjour|cc|coucou|slt|hello|wsh|yoo)\b/.test(t))P.push('wesh '+me+' 👋 bien ou quoi ?','yo ! ça va ?','salut ! t\'étais où ?');
+  if(/(tu fais quoi|vous faites quoi|tfq|tu fé koi|tu fais koi)/.test(t))P.push('je suis sur Roblox là, et toi ?','rien de ouf, je regarde des vidéos','je fais mes devoirs 😩 et toi ?','je joue à Brainrot Clicker, j\'ai presque tous les brainrots');
+  if(/ce soir/.test(t))P.push('ce soir je suis libre, on fait une game ?','ce soir j\'ai foot mais après je suis là','je sais pas encore, t\'as une idée ?');
+  if(/roblox|jeu|game|jouer|partie|maj/.test(t))P.push('go jouer ! tu lances quel jeu ?','t\'as vu la dernière MAJ ? elle est trop bien','invite-moi, je suis co');
+  if(/nitro|giveaway|cadeau|orbs/.test(t))P.push('moi moi moi 🙋 je veux participer','sérieux ?? tu fais un giveaway ?','tu serais trop un boss '+me);
+  if(/merci/.test(t))P.push('de rien 🙏','avec plaisir !','tkt c\'est normal');
+  if(/\?\s*$/.test(t)&&!P.length)P.push('bonne question, je pense que oui','franchement je sais pas, et toi t\'en penses quoi ?','attends je réfléchis… je dirais oui','ça dépend, pourquoi tu demandes ?');
+ }
+ if(!P.length)P.push('ah ouais ? raconte un peu','franchement t\'as raison '+me,'c\'est vrai ça, j\'y avais pas pensé','et sinon tu fais quoi ce soir ?','attends explique mieux j\'ai pas tout capté','ok je vois, et après ?');
+ const ok=P.filter(x=>!said.has(x)&&!used?.has(x));return pick(ok.length?ok:P)}
+function simTrigger(c,v,myId){
+ if(!P('friends')||liveKey(c))return;const sv=c.k!=='dm'?S.servers.find(x=>x.id===c.s):null,chn=sv?.channels.find(x=>x.id===c.c);
+ if(chn?.tk||chn?.t==='news'||(sv&&S.sim.act===0))return;
+ const pool=(c.k==='dm'?(U(c.u).bot||U(c.u).live?[]:U(c.u).grp||[c.u]):(sv?.members||[]).filter(m=>!U(m).bot&&!U(m).live)).filter(m=>!S.blocked[m]&&!(sv?.mutes?.[m]>Date.now()));
+ if(!pool.length)return;const who=[...pool].sort(()=>Math.random()-.5).slice(0,c.k==='dm'?1:1+(Math.random()*2|0));
+ if(!P('ghost'))$('#typing').textContent=dn(who[0])+' est en train d\'écrire…';simReply(c,who,v,sv,myId)}
+
 /* ---------- quand tu offres du Nitro, tout le monde est content ---------- */
 {const o=ACT.gNitro;ACT.gNitro=(d,el)=>{const id=$('#gnU')?.value,m=Math.max(1,Math.min(120,parseInt($('#gnM')?.value)||1));o(d,el);if(!id||id==='me'||U(id).bot)return;nitroParty(id,m)}}
 async function nitroParty(id,m){

@@ -156,25 +156,49 @@ Règles :
 - Les membres peuvent se répondre entre eux. Pas deux messages pareils. Peu d'emojis (0 ou 1).
 - Reste gentil : pas d'insultes, rien de choquant.
 Format OBLIGATOIRE : une ligne par membre, « Nom: message », rien d'autre.`;
+const gemDead = new Map();
+async function gemModels() {
+  if (process.env.VENSCORD_GEMINI_MODELS) return process.env.VENSCORD_GEMINI_MODELS.split(",").map(x => x.trim()).filter(Boolean);
+  let l = [];
+  try { l = JSON.parse(await one(["GET", "llmms:gemlist"]) || "[]"); } catch {}
+  l = (Array.isArray(l) ? l : []).filter(m => typeof m === "string" && !/image|tts|audio|embed|live|veo|imagen|robotics|computer/i.test(m));
+  const def = ["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-2.0-flash", "gemini-2.0-flash-lite"];
+  const all = [...new Set([...l, ...def])];
+  // les « flash » (rapides) d'abord, puis le reste
+  return [...all.filter(m => /flash/.test(m)), ...all.filter(m => !/flash/.test(m))];
+}
 async function askAI(msgs, sys = SYS) {
+  const t0 = Date.now(), left = () => 24000 - (Date.now() - t0);
   const all = [{ role: "system", content: sys }, ...msgs];
   const gk = process.env.GEMINI_API_KEY;
-  if (gk) for (const model of (process.env.VENSCORD_GEMINI_MODELS || "gemini-2.5-flash,gemini-2.0-flash,gemini-2.5-flash-lite").split(",")) {
-    try {
-      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model.trim()}:generateContent?key=${encodeURIComponent(gk)}`, { method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ systemInstruction: { parts: [{ text: sys }] }, contents: msgs.map(m => ({ role: m.role === "assistant" ? "model" : "user", parts: [{ text: m.content || " " }] })), generationConfig: { maxOutputTokens: 400, thinkingConfig: model.includes("2.5") ? { thinkingBudget: 0 } : undefined } }) });
-      if (!r.ok) continue;
-      const j = await r.json(); const t = (j.candidates?.[0]?.content?.parts || []).map(p => p.text || "").join("").trim();
-      if (t) return t;
-    } catch {}
+  if (gk) {
+    let tries = 0;
+    for (const model of await gemModels()) {
+      if ((gemDead.get(model) || 0) > Date.now()) continue;
+      if (tries++ >= 6 || left() < 4000) break;
+      try {
+        const gemma = /gemma/i.test(model);
+        const contents = msgs.map((m, i) => ({ role: m.role === "assistant" ? "model" : "user", parts: [{ text: (gemma && i === 0 ? sys + "\n\n" : "") + (m.content || " ") }] }));
+        const gen = { maxOutputTokens: 1500, temperature: 1 };
+        if (/2\.5-flash/.test(model)) gen.thinkingConfig = { thinkingBudget: 0 };
+        const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(gk)}`, { method: "POST", headers: { "Content-Type": "application/json" }, signal: AbortSignal.timeout(Math.min(10000, left())),
+          body: JSON.stringify({ ...(gemma ? {} : { systemInstruction: { parts: [{ text: sys }] } }), contents, generationConfig: gen }) });
+        if (!r.ok) { gemDead.set(model, Date.now() + (r.status === 429 ? 60000 : r.status === 404 || r.status === 400 || r.status === 403 ? 6 * 3600e3 : 20000)); continue; }
+        const j = await r.json(); const t = (j.candidates?.[0]?.content?.parts || []).filter(p => !p.thought).map(p => p.text || "").join("").trim();
+        if (t) return t;
+      } catch { gemDead.set(model, Date.now() + 15000); }
+    }
   }
   const ok = process.env.OPENROUTER_API_KEY;
-  if (ok) try {
-    const r = await fetch("https://openrouter.ai/api/v1/chat/completions", { method: "POST", headers: { Authorization: `Bearer ${ok}`, "Content-Type": "application/json" }, body: JSON.stringify({ model: process.env.VENSCORD_AI_MODEL || "google/gemini-2.5-flash", max_tokens: 400, messages: all }) });
-    if (r.ok) { const t = (await r.json()).choices?.[0]?.message?.content?.trim(); if (t) return t; }
-  } catch {}
-  try {
-    const r = await fetch("https://text.pollinations.ai/openai", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ model: "openai", messages: all }) });
+  if (ok) for (const model of [process.env.VENSCORD_AI_MODEL || "google/gemini-2.5-flash", "meta-llama/llama-3.3-70b-instruct:free"]) {
+    if (left() < 4000) break;
+    try {
+      const r = await fetch("https://openrouter.ai/api/v1/chat/completions", { method: "POST", signal: AbortSignal.timeout(Math.min(12000, left())), headers: { Authorization: `Bearer ${ok}`, "Content-Type": "application/json" }, body: JSON.stringify({ model, max_tokens: 500, messages: all }) });
+      if (r.ok) { const t = (await r.json()).choices?.[0]?.message?.content?.trim(); if (t) return t; }
+    } catch {}
+  }
+  if (left() > 3000) try {
+    const r = await fetch("https://text.pollinations.ai/openai", { method: "POST", signal: AbortSignal.timeout(Math.min(14000, left())), headers: { "Content-Type": "application/json" }, body: JSON.stringify({ model: "openai", messages: all }) });
     if (r.ok) { const t = (await r.json()).choices?.[0]?.message?.content?.trim(); if (t) return t; }
   } catch {}
   throw new Err(503, "l'IA ne répond pas pour le moment, réessaie");
