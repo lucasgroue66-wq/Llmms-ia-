@@ -104,6 +104,7 @@ const CMDS = [
   { name: "quiz", description: "Une question de culture G (bonne réponse = pièces)" },
   { name: "fakenitro", description: "😈 Faux cadeau Nitro pour troller un pote", options: [{ type: 3, name: "duree", description: "Le faux cadeau", required: false, choices: [{ name: "1 mois", value: "1 mois" }, { name: "1 an", value: "1 an" }, { name: "À vie", value: "à vie" }] }, { type: 3, name: "message", description: "Ce qui s'affiche quand il clique (court, par défaut : non je t'ai troll mdr)", required: false, max_length: 50 }] },
   { name: "faketiktok", description: "😈 Faux cadeau / live TikTok pour troller un pote", options: [{ type: 3, name: "type", description: "Le faux cadeau", required: false, choices: [{ name: "🎁 Cadeau TikTok", value: "cadeau" }, { name: "🪙 Pièces TikTok", value: "pieces" }, { name: "🔴 Passer en LIVE", value: "live" }] }, { type: 3, name: "message", description: "Ce qui s'affiche quand il clique (court, par défaut : non je t'ai troll mdr)", required: false, max_length: 50 }] },
+  { name: "invite", description: "🔗 Crée un lien d'invitation pour ramener tes potes sur le serveur", options: [{ type: 4, name: "duree", description: "Validité du lien", required: false, choices: [{ name: "1 heure", value: 3600 }, { name: "24 heures", value: 86400 }, { name: "7 jours", value: 604800 }, { name: "Illimité", value: 0 }] }] },
   { name: "fakeboost", description: "😈 Faux boost de serveur pour troller un pote", options: [{ type: 3, name: "nombre", description: "Combien de boosts", required: false, choices: [{ name: "1 boost", value: "1 boost" }, { name: "2 boosts", value: "2 boosts" }, { name: "14 boosts (niveau 3)", value: "14 boosts" }] }, { type: 3, name: "message", description: "Ce qui s'affiche quand il clique (court, par défaut : non je t'ai troll mdr)", required: false, max_length: 50 }] },
   { name: "warn", description: "Avertir un membre", default_member_permissions: MOD, options: [{ type: 6, name: "membre", description: "Le membre", required: true }, { type: 3, name: "raison", description: "Pourquoi", required: true }] },
   { name: "warns", description: "Voir les avertissements d'un membre", default_member_permissions: MOD, options: [{ type: 6, name: "membre", description: "Le membre", required: true }] },
@@ -200,7 +201,7 @@ async function run(i) {
       "**🤖 IA** : `/ia` `/discute` `/idee` `/roast` `/histoire` `/traduire` `/resume` `/pickup` `/verite` `/action` `/complot` `/insulte`",
       "**🎲 Jeux** : `/pfc` `/pile` `/de` `/8ball` `/quiz` `/devine` `/morpion` `/duel` `/roulette`",
       "**😈 Troll** : `/fakenitro` `/faketiktok` `/fakeboost` `/fakeban` `/fakehack` `/fakeleave` `/fakeannonce`",
-      "**🎉 Serveur** : `/sondage` `/ouinon` `/giveaway` `/tirage` `/say` `/embed` `/compteur` `/avatar` `/userinfo` `/serveur`",
+      "**🎉 Serveur** : `/sondage` `/ouinon` `/giveaway` `/tirage` `/say` `/embed` `/compteur` `/avatar` `/userinfo` `/serveur` `/invite`",
       "**🏅 Profil** : `/niveau` `/rank` `/succes`",
       "**🛡️ Modo** : `/clear` `/kick` `/slowmode` `/lock` `/unlock` `/addrole` `/removerole`",
       "**🏠 Gestion** : `/membres` `/roles` `/boosts` `/annonce` `/countdown` `/rolereaction` `/reglement` `/roleauto` `/ticket` `/accueil` `/construire` `/modifier` `/setup` `/evenement`",
@@ -289,6 +290,12 @@ async function run(i) {
         live: ["🔴  TIKTOK LIVE", `🎥 **${name}** est passé en **LIVE** et t'a invité à co-animer !\n\n👀 Déjà **12,4 k** spectateurs\n⏳ *Rejoins vite avant que ça ferme…*`, "🔴 Rejoindre le live", 0xfe2c55, "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f534.png"] }[ty];
       return { type: 4, data: { content: "📱 **TikTok**", embeds: [{ author: { name: "TikTok" }, title: V[0], description: V[1], color: V[3], thumbnail: { url: V[4] }, footer: { text: "Expire bientôt • récupère maintenant" } }],
         components: [{ type: 1, components: [{ type: 2, style: 3, label: V[2], custom_id: `tiktok:${uid}:${enc}` }] }] } }; }
+    case "invite": { if (g === "dm") return eph("Cette commande marche seulement dans un serveur.");
+      const dur = opt(i, "duree") ?? 86400, lbl = { 3600: "1 heure", 86400: "24 heures", 604800: "7 jours", 0: "illimité" }[dur] || "24 heures";
+      let inv; try { inv = await bot(`/channels/${i.channel_id}/invites`, "POST", { max_age: dur, max_uses: 0, unique: false }); } catch (e) { return eph("❌ Impossible de créer l'invitation : " + e.message + "\n(le bot a-t-il la permission « Créer une invitation » ?)"); }
+      let gd = {}; try { gd = await bot(`/guilds/${g}?with_counts=true`); } catch {}
+      return { type: 4, data: { embeds: [{ title: `🔥 Rejoins ${gd.name || "le serveur"} !`, description: `Ramène tes potes, plus on est de fous plus on rit 😎\n\n👉 **https://discord.gg/${inv.code}**\n\n👥 Déjà **${gd.approximate_member_count ?? "?"}** membres\n⏳ Lien valable : **${lbl}**`, color: 0x5865f2, footer: { text: `Invitation créée par ${name} · le bot de LLMMS` } }],
+        components: [{ type: 1, components: [{ type: 2, style: 5, label: "🔗 Rejoindre", url: `https://discord.gg/${inv.code}` }] }] } }; }
     case "fakeboost": { const nb = opt(i, "nombre") || "2 boosts", troll = String(opt(i, "message") || "non je t'ai troll mdr 😂").slice(0, 150);
       const enc = (() => { let t = troll; while (Buffer.byteLength(t) > 50) t = [...t].slice(0, -1).join(""); return Buffer.from(t).toString("base64url"); })();
       return { type: 4, data: { content: "🚀 **Boost de serveur !**", embeds: [{ author: { name: "💜 Nitro Boost" }, title: `🚀  ${nb.toUpperCase()}  OFFERT(S)`, description: `✨ **${name}** t'offre **${nb}** pour ton serveur !\n\n💜 Monte ton serveur de niveau\n⏳ *Clique vite pour les appliquer…*`, color: 0xf47fff, thumbnail: { url: "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f680.png" }, footer: { text: "Expire bientôt • récupère maintenant" } }],
