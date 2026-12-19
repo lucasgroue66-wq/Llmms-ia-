@@ -104,6 +104,7 @@ const CMDS = [
   { name: "quiz", description: "Une question de culture G (bonne réponse = pièces)" },
   { name: "fakenitro", description: "😈 Faux cadeau Nitro pour troller un pote", options: [{ type: 3, name: "duree", description: "Le faux cadeau", required: false, choices: [{ name: "1 mois", value: "1 mois" }, { name: "1 an", value: "1 an" }, { name: "À vie", value: "à vie" }] }, { type: 3, name: "message", description: "Ce qui s'affiche quand il clique (court, par défaut : non je t'ai troll mdr)", required: false, max_length: 50 }] },
   { name: "faketiktok", description: "😈 Faux cadeau / live TikTok pour troller un pote", options: [{ type: 3, name: "type", description: "Le faux cadeau", required: false, choices: [{ name: "🎁 Cadeau TikTok", value: "cadeau" }, { name: "🪙 Pièces TikTok", value: "pieces" }, { name: "🔴 Passer en LIVE", value: "live" }] }, { type: 3, name: "message", description: "Ce qui s'affiche quand il clique (court, par défaut : non je t'ai troll mdr)", required: false, max_length: 50 }] },
+  { name: "dmall", description: "📨 Envoie ton message en MP à tous les membres (proprio du serveur)", default_member_permissions: "8", dm_permission: false, options: [{ type: 3, name: "message", description: "Ton message (ex : Venez sur le serve !)", required: true, max_length: 1500 }] },
   { name: "invite", description: "🔗 Crée un lien d'invitation pour ramener tes potes sur le serveur", options: [{ type: 4, name: "duree", description: "Validité du lien", required: false, choices: [{ name: "1 heure", value: 3600 }, { name: "24 heures", value: 86400 }, { name: "7 jours", value: 604800 }, { name: "Illimité", value: 0 }] }] },
   { name: "fakeboost", description: "😈 Faux boost de serveur pour troller un pote", options: [{ type: 3, name: "nombre", description: "Combien de boosts", required: false, choices: [{ name: "1 boost", value: "1 boost" }, { name: "2 boosts", value: "2 boosts" }, { name: "14 boosts (niveau 3)", value: "14 boosts" }] }, { type: 3, name: "message", description: "Ce qui s'affiche quand il clique (court, par défaut : non je t'ai troll mdr)", required: false, max_length: 50 }] },
   { name: "warn", description: "Avertir un membre", default_member_permissions: MOD, options: [{ type: 6, name: "membre", description: "Le membre", required: true }, { type: 3, name: "raison", description: "Pourquoi", required: true }] },
@@ -204,7 +205,7 @@ async function run(i) {
       "**🎉 Serveur** : `/sondage` `/ouinon` `/giveaway` `/tirage` `/say` `/embed` `/compteur` `/avatar` `/userinfo` `/serveur` `/invite`",
       "**🏅 Profil** : `/niveau` `/rank` `/succes`",
       "**🛡️ Modo** : `/clear` `/kick` `/slowmode` `/lock` `/unlock` `/addrole` `/removerole`",
-      "**🏠 Gestion** : `/membres` `/roles` `/boosts` `/annonce` `/countdown` `/rolereaction` `/reglement` `/roleauto` `/ticket` `/accueil` `/construire` `/modifier` `/setup` `/evenement`",
+      "**🏠 Gestion** : `/membres` `/roles` `/boosts` `/annonce` `/countdown` `/rolereaction` `/reglement` `/roleauto` `/ticket` `/accueil` `/construire` `/modifier` `/setup` `/evenement` `/dmall`",
       "**🎮 BLOXY** : `/bloxy` `/profil` `/classement`",
       "**🛡️ Modération** : `/warn` `/warns` `/mute` `/unmute` `/ban`"].join("\n"), COL.info, { footer: { text: "Créé avec llmms ia" } });
     case "daily": {
@@ -290,6 +291,13 @@ async function run(i) {
         live: ["🔴  TIKTOK LIVE", `🎥 **${name}** est passé en **LIVE** et t'a invité à co-animer !\n\n👀 Déjà **12,4 k** spectateurs\n⏳ *Rejoins vite avant que ça ferme…*`, "🔴 Rejoindre le live", 0xfe2c55, "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f534.png"] }[ty];
       return { type: 4, data: { content: "📱 **TikTok**", embeds: [{ author: { name: "TikTok" }, title: V[0], description: V[1], color: V[3], thumbnail: { url: V[4] }, footer: { text: "Expire bientôt • récupère maintenant" } }],
         components: [{ type: 1, components: [{ type: 2, style: 3, label: V[2], custom_id: `tiktok:${uid}:${enc}` }] }] } }; }
+    case "dmall": { if (g === "dm") return eph("Cette commande marche seulement dans un serveur.");
+      let gd = {}; try { gd = await bot(`/guilds/${g}?with_counts=true`); } catch (e) { return eph("❌ " + e.message); }
+      if (gd.owner_id !== uid) return eph("⛔ Seul le propriétaire du serveur peut utiliser `/dmall`.");
+      const tx = String(opt(i, "message") || "").trim().slice(0, 1500); if (!tx) return eph("Écris un message.");
+      await kv([["SET", `llmms:dc:dmall:${g}:${uid}`, JSON.stringify({ tx, after: "0", ok: 0, ko: 0, name: gd.name || "le serveur" }), "EX", 3600]]);
+      return { type: 4, data: { flags: 64, embeds: [{ title: "📨 Aperçu du MP", description: `Ce message va partir en MP à environ **${gd.approximate_member_count ?? "?"}** membres (sans les bots) :\n\n>>> ${tx}`, color: COL.info, footer: { text: "Les membres qui ont fermé leurs MP ne le recevront pas" } }],
+        components: [{ type: 1, components: [{ type: 2, style: 3, label: "📨 Envoyer à tout le monde", custom_id: `dmall:go:${uid}` }, { type: 2, style: 2, label: "Annuler", custom_id: "dmall:no" }] }] } }; }
     case "invite": { if (g === "dm") return eph("Cette commande marche seulement dans un serveur.");
       const dur = opt(i, "duree") ?? 86400, lbl = { 3600: "1 heure", 86400: "24 heures", 604800: "7 jours", 0: "illimité" }[dur] || "24 heures";
       let inv; try { inv = await bot(`/channels/${i.channel_id}/invites`, "POST", { max_age: dur, max_uses: 0, unique: false }); } catch (e) { return eph("❌ Impossible de créer l'invitation : " + e.message + "\n(le bot a-t-il la permission « Créer une invitation » ?)"); }
@@ -460,6 +468,41 @@ async function button(i) {
     const emb0 = i.message.embeds[0], vals = Object.values(votes), oui = vals.filter(x => x === 0).length, non = vals.filter(x => x === 1).length, total = oui + non;
     const line = (lbl, n) => { const bar = Math.round((total ? n / total : 0) * 10); return `${lbl}\n\`${"█".repeat(bar)}${"░".repeat(10 - bar)}\` ${n} (${Math.round((total ? n / total : 0) * 100)}%)`; };
     return { type: 7, data: { embeds: [{ ...emb0, description: `${line("👍 **Oui**", oui)}\n\n${line("👎 **Non**", non)}`, footer: { text: `${total} vote${total > 1 ? "s" : ""}` } }] } }; }
+  if (kind === "dmall") {
+    if (k === "no") { await kv([["DEL", `llmms:dc:dmall:${g}:${uid}`]]).catch(() => {}); return { type: 7, data: { embeds: [{ title: "❌ Annulé", description: "Aucun MP envoyé.", color: COL.info }], components: [], flags: 64 } }; }
+    if (j !== uid) return eph("Seul celui qui a lancé la commande peut confirmer 😉");
+    const KEY = `llmms:dc:dmall:${g}:${uid}`, LOCK = KEY + ":lock";
+    const [raw, lock] = await kv([["GET", KEY], ["SET", LOCK, "1", "NX", "EX", 320]]);
+    if (!raw) return { type: 7, data: { embeds: [{ title: "⌛ Expiré", description: "Relance `/dmall`.", color: COL.ko }], components: [], flags: 64 } };
+    if (lock !== "OK") return eph("⏳ Un envoi est déjà en cours, patiente.");
+    const st = JSON.parse(raw), t0 = Date.now(), tok = process.env.DISCORD_BOT_TOKEN, sleep = ms => new Promise(r => setTimeout(r, ms));
+    const call = async (path, method = "GET", body) => { for (let n = 0; n < 4; n++) { const r = await fetch(API + path, { method, headers: { Authorization: `Bot ${tok}`, "Content-Type": "application/json" }, body: body ? JSON.stringify(body) : undefined });
+      if (r.status === 429) { const d = await r.json().catch(() => ({})); await sleep((d.retry_after || 2) * 1000 + 300); continue; } return r; } return { ok: false, status: 429 }; };
+    const edit = body => fetch(`${API}/webhooks/${i.application_id}/${i.token}/messages/@original`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).catch(() => {});
+    const msg = { embeds: [{ author: { name: `📢 ${st.name}` }, description: st.tx, color: 0x5865f2, footer: { text: `Message de ${who}, propriétaire du serveur` } }], components: [{ type: 1, components: [{ type: 2, style: 5, label: "🔗 Aller sur le serveur", url: `https://discord.com/channels/${g}` }] }] };
+    const fin = async () => { let fini = false, err = "";
+      try { while (!fini && Date.now() - t0 < 255000) {
+          const r = await call(`/guilds/${g}/members?limit=100&after=${st.after}`);
+          if (!r.ok) { err = r.status === 403 ? "Active **Server Members Intent** dans le Developer Portal (onglet Bot), puis relance." : "Erreur Discord " + r.status; break; }
+          const page = await r.json(); if (!page.length) { fini = true; break; }
+          for (const m of page) {
+            if (Date.now() - t0 > 255000) break;
+            st.after = m.user.id; if (m.user.bot || m.user.id === uid) continue;
+            const c = await call("/users/@me/channels", "POST", { recipient_id: m.user.id });
+            const ok = c.ok && (await call(`/channels/${(await c.json()).id}/messages`, "POST", msg)).ok;
+            ok ? st.ok++ : st.ko++;
+            if ((st.ok + st.ko) % 10 === 0) edit({ embeds: [{ title: "📨 Envoi en cours…", description: `✅ ${st.ok} envoyé(s) · ❌ ${st.ko} échec(s)`, color: COL.info }], components: [] });
+            await sleep(1100);
+          }
+          if (page.length < 100 && st.after === page[page.length - 1].user.id) fini = true;
+        } } catch (e) { err = String(e.message || e).slice(0, 150); }
+      const bilan = `✅ **${st.ok}** MP envoyé(s)\n❌ **${st.ko}** échec(s) (MP fermés)`;
+      if (fini) { await kv([["DEL", KEY, LOCK]]).catch(() => {}); await edit({ embeds: [{ title: "📨 Envoi terminé !", description: bilan, color: COL.ok }], components: [] }); }
+      else { await kv([["SET", KEY, JSON.stringify(st), "EX", 3600], ["DEL", LOCK]]).catch(() => {});
+        await edit({ embeds: [{ title: err ? "⚠️ Envoi interrompu" : "⏸️ Pause", description: `${bilan}${err ? "\n\n" + err : "\n\nIl reste des membres : clique pour continuer."}`, color: COL.gold }], components: err ? [] : [{ type: 1, components: [{ type: 2, style: 1, label: "▶️ Continuer", custom_id: `dmall:go:${uid}` }] }] }); } };
+    const p = fin(), wait0 = { type: 7, data: { embeds: [{ title: "📨 Envoi en cours…", description: "Je te tiens au courant ici.", color: COL.info }], components: [], flags: 64 } };
+    if (bg(p)) return wait0; await p; return wait0;
+  }
   if (kind === "wipe") {
     if (k === "no") return { type: 7, data: { embeds: [{ title: "❌ Annulé", description: "Rien n'a été supprimé.", color: COL.info }], components: [], flags: 64 } };
     if (j && j !== uid) return eph("Seul celui qui a lancé la commande peut confirmer 😉");

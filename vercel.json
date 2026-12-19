@@ -13,7 +13,7 @@
       "maxDuration": 60
     },
     "api/discord.js": {
-      "maxDuration": 30
+      "maxDuration": 300
     },
     "api/venscord.js": {
       "maxDuration": 30
