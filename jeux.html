@@ -67,7 +67,7 @@ a.g:hover{transform:translateY(-4px);box-shadow:0 16px 40px -14px rgba(0,0,0,.8)
 </main>
 <script>
 const G=[
- {u:"/empire.html",k:"empire_mil2",t:"EMPIRE MILLIONNAIRE",ic:"💰",bg:"linear-gradient(135deg,#854d0e,#facc15)",d:"Le jeu géant : business, carrière foot, lives, réseaux, crypto, hacking, e-sport, Luxe… deviens milliardaire.",tags:["Idle","Multijoueur","1000 idées"]},
+ {u:"/empire.html",k:"empire_mil3",t:"EMPIRE MILLIONNAIRE",ic:"💰",bg:"linear-gradient(135deg,#854d0e,#facc15)",d:"Le jeu géant : business, carrière foot, lives, réseaux, crypto, hacking, e-sport, Luxe… deviens milliardaire.",tags:["Idle","Multijoueur","1000 idées"]},
  {u:"/tycoon.html",k:"cashtycoon_llmms1",t:"CASH TYCOON",ic:"🤑",bg:"linear-gradient(135deg,#1f7a4d,#34d399)",d:"Clique pour gagner, améliore (×2), business en auto, Bourse, voitures & yachts de luxe, classement Forbs.",tags:["Clicker","Idle"],nw:1},
  {u:"/brainrot.html",k:"brainrot_llmms1",t:"BRAINROT CLICKER",ic:"🐾",bg:"linear-gradient(135deg,#7c3aed,#ec4899)",d:"Tape, ouvre des œufs, collectionne 21 brainrots originaux (Commun → Secret), équipe ton pet, boost et renaissance.",tags:["Clicker","Collection"],nw:1},
  {u:"/steal.html",k:"stealbrainrot1",t:"STEAL A BRAINROT",ic:"🫳",bg:"linear-gradient(135deg,#4c1d95,#a855f7)",d:"Ta base de brainrots qui rapportent, vole ceux des autres, protège les tiens avec un cadenas. Grimpe le classement.",tags:["Steal","Collection"],nw:1},
@@ -92,6 +92,7 @@ const G=[
  {u:"/voix.html",k:null,t:"HISTOIRES FLIPPANTES",ic:"👻",bg:"linear-gradient(135deg,#111827,#7f1d1d)",d:"Tes vidéos « règles du numéro inconnu » avec les voix françaises de ton téléphone.",tags:["Vidéos"]}
 ];
 const NEWS=[
+ ["21 déc","<b>EMPIRE MILLIONNAIRE</b> : nouvelle saison ! Tout le monde repart à zéro et le jeu est 10× plus dur."],
  ["21 déc","<b>EMPIRE MILLIONNAIRE</b> : nouvelle app <b>Mail</b> (demande la certif, des Bloxbux, ou fais shadowban un jeu)."],
  ["1 déc","Nouvel outil <b>LLMMS MOTION</b> : crée des intros animées (néon, glitch, zoom…) et télécharge la vidéo."],
  ["1 déc","Nouveau jeu <b>FLEX SIMULATOR</b> : entraîne-toi, achète du bling et domine le classement du flex."],
@@ -121,7 +122,7 @@ function drawProfile(){const p=getProfile();
 
 /* ---- progression par jeu ---- */
 function prog(g){const d=g.k&&read(g.k);if(!d)return "";
- if(g.k==="empire_mil2")return `${fmt(d.cash)} € · jour ${d.day||1}`;
+ if(g.k==="empire_mil3")return `${fmt(d.cash)} € · jour ${d.day||1}`;
  if(g.k==="cashtycoon_llmms1")return `${fmt(d.bal)} 🪙 · tap niv.${d.clvl||0}`;
  if(g.k==="brainrot_llmms1")return `${fmt(d.coins)} 🪙 · ${Object.keys(d.seen||{}).length} brainrots`;
  if(g.k==="telephone1"&&d.name)return `@${d.name} · ${fmt(Object.values(d.f||{}).reduce((a,b)=>a+b,0))} followers · ${fmt(d.money)} €`;

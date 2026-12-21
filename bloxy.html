@@ -381,12 +381,12 @@ function adminPanel(){ const sel=t=>`<option value="${t}">`;
 $("tadm").onclick=admin;
 $("tbux").onclick=()=>modal(`<div style="text-align:center"><div style="width:60px;margin:0 auto">${COIN.replace('class="coin"','style="width:60px;height:60px"')}</div><div class="big" style="margin-top:8px">${nf(S.bux)} Bloxbux</div><p class="hint">${S.bux.toLocaleString("fr-FR")} exactement</p></div><div class="lbl">Derniers mouvements</div>${S.hist.length?S.hist.map(h=>`<div style="padding:6px 0;border-bottom:1px solid var(--line)">${esc(h)}</div>`).join(""):'<p class="hint">Rien pour l\'instant. Joue à un jeu pour gagner des Bloxbux !</p>'}<button class="btn w" id="bc" style="margin-top:12px">Fermer</button>`,()=>{ $("bc").onclick=close; });
 /* les joueurs en ligne bougent un peu */
-addEventListener("storage",e=>{ if(e.key==="empire_mil2"){ if(syncEmpire()){ save(); render(); } return; } if(e.key!==KEY) return; try{ const n=JSON.parse(e.newValue||"null"); if(n&&n.v){ S=n; render(); } }catch(_){} });
+addEventListener("storage",e=>{ if(e.key==="empire_mil3"){ if(syncEmpire()){ save(); render(); } return; } if(e.key!==KEY) return; try{ const n=JSON.parse(e.newValue||"null"); if(n&&n.v){ S=n; render(); } }catch(_){} });
 addEventListener("visibilitychange",()=>{ if(document.visibilityState!=="visible") return; try{ const n=JSON.parse(localStorage.getItem(KEY)||"null"); if(n&&n.v){ S=n; } }catch(_){} try{ syncEmpire(); save(); }catch(_){} render(); });
 setInterval(()=>{ allGames().forEach(g=>{ g.pl=Math.max(0,Math.round(g.pl*rnd(.985,1.015))); }); },8000);
 /* ================= JEUX CRÉÉS DANS EMPIRE MILLIONNAIRE (Bloxy Studio / Bloxy Créateur) ================= */
 const EGEN=["obby","sim","tyc","hor","fight","brain","rp"], EEMO=["🏃","⚡","🏭","👻","⚔️","🧠","🌆"];
-function syncEmpire(){ let E=null; try{ E=JSON.parse(localStorage.getItem("empire_mil2")||"null"); }catch(e){} const L=E&&E.ph&&E.ph.blox; if(!Array.isArray(L)) return 0;
+function syncEmpire(){ let E=null; try{ E=JSON.parse(localStorage.getItem("empire_mil3")||"null"); }catch(e){} const L=E&&E.ph&&E.ph.blox; if(!Array.isArray(L)) return 0;
   const ids=new Set(); let added=0;
   L.forEach(x=>{ const id="e"+x.id; ids.add(id); const old=S.games.find(g=>g.id===id), map=x.map!=null;
     const d={id,n:String(x.n||"Mon jeu").slice(0,28),g:map?"rp":(EGEN[x.g]||"obby"),e:map?"🗺️":(EEMO[x.g]||"🎮"),pl:Math.max(0,Math.round(x.pl||0)),like:Math.max(60,Math.min(98,60+Math.round((x.q||50)*.38))),mine:1,emp:1,dev:x.dev>0};

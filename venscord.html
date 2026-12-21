@@ -1694,8 +1694,8 @@ async function cloudLoad(){try{const r=await api('load');if(!r.data)return toast
 setInterval(()=>cloudSave(1),180000);
 /* badges de l'Arcade + Bux */
 const rdLS=k=>{try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}};
-const ARC=[['arcade','Joue à 3 jeux de l\'Arcade',()=>['empire_mil2','cashtycoon_llmms1','brainrot_llmms1','stealbrainrot1','flexsim1','idlebux1','llmmsdonate1','telephone1','disko1','vie1','gangcity1','footlegende1'].filter(k=>rdLS(k)).length>=3],
- ['millionaire','1 000 000 € dans Empire Millionnaire',()=>(rdLS('empire_mil2')?.cash||0)>=1e6],
+const ARC=[['arcade','Joue à 3 jeux de l\'Arcade',()=>['empire_mil3','cashtycoon_llmms1','brainrot_llmms1','stealbrainrot1','flexsim1','idlebux1','llmmsdonate1','telephone1','disko1','vie1','gangcity1','footlegende1'].filter(k=>rdLS(k)).length>=3],
+ ['millionaire','1 000 000 € dans Empire Millionnaire',()=>(rdLS('empire_mil3')?.cash||0)>=1e6],
  ['brainking','10 brainrots dans Brainrot Clicker',()=>Object.keys(rdLS('brainrot_llmms1')?.seen||{}).length>=10],
  ['thief','Vole 10 brainrots dans Steal a Brainrot',()=>(rdLS('stealbrainrot1')?.stolen||0)>=10],
  ['topflex','5 objets de bling dans Flex Simulator',()=>{const f=rdLS('flexsim1');return Object.keys(f?.items||{}).length>=5||(f?.rb||0)>=1}],

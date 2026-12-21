@@ -17,7 +17,7 @@ export default async function handler(req, res) {
   try {
     if (req.method === "GET") {
       const id = String(req.query?.id || "").toUpperCase(); if (!okId(id)) return res.status(400).json({ error: "code invalide" });
-      const j = await kv([["GET", "llmms:save:" + id]]); const v = j?.[0]?.result;
+      const j = await kv([["GET", "llmms:save3:" + id]]); const v = j?.[0]?.result;
       return res.status(200).json({ data: v ? JSON.parse(v) : null });
     }
     if (req.method === "POST") {
@@ -25,7 +25,8 @@ export default async function handler(req, res) {
       const id = String(b.id || "").toUpperCase(); if (!okId(id)) return res.status(400).json({ error: "code invalide" });
       const s = JSON.stringify(b.data || null); if (s.length > 950000) return res.status(413).json({ error: "sauvegarde trop grosse" });
       if (!b.data || typeof b.data.cash !== "number") return res.status(400).json({ error: "sauvegarde invalide" });
-      await kv([["SET", "llmms:save:" + id, s, "EX", 60 * 60 * 24 * 180]]);
+      // une page restée ouverte sur l'ancienne version écrit dans l'ancienne archive, pas dans la nouvelle saison
+      await kv([["SET", (b.data.gen === 3 ? "llmms:save3:" : "llmms:save:") + id, s, "EX", 60 * 60 * 24 * 180]]);
       return res.status(200).json({ ok: true });
     }
     res.status(405).json({ error: "méthode" });
