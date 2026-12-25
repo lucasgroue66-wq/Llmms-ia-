@@ -532,6 +532,7 @@ body.th-vert{--side:#0d1612;--bg:#09110e;--panel:#121e19;--field:#16251f;--hover
 .txt.user audio{display:block;margin:8px 0 4px;max-width:280px;height:36px}
 .av.u.pic,.ava.pic{padding:0;overflow:hidden;background:linear-gradient(135deg,var(--g1),var(--g2));border-color:var(--acc-line)}.av.u.pic img,.ava.pic img{width:100%;height:100%;object-fit:cover;display:block}
 </style>
+<link rel="stylesheet" href="plus.css">
 </head>
 <body>
 
@@ -563,7 +564,7 @@ body.th-vert{--side:#0d1612;--bg:#09110e;--panel:#121e19;--field:#16251f;--hover
 
     <button class="studio subbtn" id="subBtn" type="button">
       <span class="plug">⭐</span>
-      <span><div class="t1">Abonnements</div><div class="t2" id="subT2">Gratuit · 15 messages / jour</div></span>
+      <span><div class="t1">Abonnements</div><div class="t2" id="subT2">Messages illimités ♾️</div></span>
     </button>
     <button class="studio" id="studioBtn" type="button">
       <span class="plug"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3v5M15 3v5M6 8h12v3a6 6 0 0 1-12 0zM12 17v4"/></svg><i></i></span>
@@ -622,12 +623,12 @@ body.th-vert{--side:#0d1612;--bg:#09110e;--panel:#121e19;--field:#16251f;--hover
 <div id="news" role="dialog" aria-modal="true" hidden><div class="nc">
   <h2>🔥 Nouvelle mise à jour de llmms ia</h2><p>Voici ce qui change :</p>
   <ul>
-    <li><b>5 thèmes</b> : Bleu, Rouge, Noir, Violet, Vert (⚙ → Paramètres)</li>
-    <li><b>Nouveau logo « L. »</b> qui prend la couleur de ton thème</li>
-    <li><b>🔊 Écouter</b> : l'IA lit sa réponse à voix haute</li>
-    <li><b>📋 Copier</b>, <b>↻ Refaire</b> et <b>👍 / 👎</b> sous chaque réponse</li>
-    <li><b>⬇️ Exporter</b> une discussion en fichier texte</li>
-    <li>Devoirs avec recherche Google, dessins en 2 versions, mode Roblox renforcé</li>
+    <li><b>Plus forte en Roblox</b> : 30 fiches d'expert et la doc officielle vérifiée</li>
+    <li><b>Mémoire</b> : écris « retiens que… », ou remplis la 📌 Fiche projet</li>
+    <li><b>Réponses jamais coupées</b> : elle continue et réessaie toute seule</li>
+    <li><b>📄 Fichiers</b> : envoie tes scripts .lua, .txt, .json avec le bouton +</li>
+    <li><b>📦 Export Studio</b> : tous tes scripts dans un seul fichier</li>
+    <li><b>✏️ Modifier</b> un message, <b>⚡ Prompts</b> prêts, <b>✨ Auto</b> pour le modèle</li>
   </ul>
   <button type="button" class="go" id="newsOk">C'est parti 🚀</button>
 </div></div>
@@ -862,7 +863,7 @@ function newConv(){ const c={id:Date.now().toString(36)+Math.random().toString(3
 function save(){
   store.set("llmms3-cur",curId); store.set("llmms3-mode",mode); store.set("llmms3-tier",tier);
   const slim=list=>list.map(c=>({...c,messages:c.messages.slice(-150).map(m=>m.role==="user"&&Array.isArray(m.content)?{...m,content:textOf(m.content),_media:(m._media||[]).map(x=>({info:x.info}))}:m)}));
-  let data=slim(convs.slice(0,60));
+  let data=slim([...convs].sort((a,b)=>(!!b.pin)-(!!a.pin)).slice(0,60));
   if(store.set("llmms3-convs",data)) return;
   // trop lourd (images) : on garde les images seulement dans la discussion ouverte
   data=data.map(c=>c.id===curId?c:{...c,messages:c.messages.map(m=>m._images?{...m,_images:[],_lost:m._images.length}:m)});
@@ -891,7 +892,7 @@ function intro(){
 function esc(s){return String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));}
 function inline(s){
   return esc(s).replace(/`([^`]+)`/g,"<code>$1</code>").replace(/\*\*([^*]+)\*\*/g,"<strong>$1</strong>")
-    .replace(/(^|[^*])\*([^*\n]+)\*/g,"$1<em>$2</em>").replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g,'<a href="$2" target="_blank" rel="noopener">$1</a>')
+    .replace(/(^|[^*])\*([^*\n]+)\*/g,"$1<em>$2</em>").replace(/~~([^~\n]+)~~/g,"<del>$1</del>").replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g,'<a href="$2" target="_blank" rel="noopener">$1</a>')
     .replace(/(^|[\s(])(https?:\/\/[^\s<)]+)/g,'$1<a href="$2" target="_blank" rel="noopener">$2</a>');
 }
 function md(src){
@@ -900,19 +901,26 @@ function md(src){
       const pv=/^(html|svg)$/i.test(lang)||(!lang&&/^\s*<(!doctype|html|svg)/i.test(code));
       const game=pv&&isGameCode(code);
       out.push(`<div class="pre"><div class="head"><span>${esc(lang||"code")}</span><span class="hbtns">${pv?`<button type="button" class="pv${game?" play":""}" data-preview>${game?"🎮 Jouer":"▶ Aperçu"}</button>`:""}<button type="button" data-copy>Copier</button></span></div><pre><code>${esc(code.replace(/\n$/,""))}</code></pre></div>`); return; }
-    let list=null, para=[];
+    const L=part.split("\n"), pile=[]; let para=[];
     const fp=()=>{ if(para.length){ out.push("<p>"+para.map(inline).join("<br>")+"</p>"); para=[]; } };
-    const fl=()=>{ if(list){ out.push(`</${list}>`); list=null; } };
-    part.split("\n").forEach(line=>{ let m;
-      if(!line.trim()){ fp(); fl(); return; }
-      if(m=line.match(/^#{1,4}\s+(.*)/)){ fp(); fl(); out.push("<h3>"+inline(m[1])+"</h3>"); return; }
-      if(m=line.match(/^\s*[-*•]\s+(.*)/)){ fp(); if(list!=="ul"){ fl(); out.push("<ul>"); list="ul"; } out.push("<li>"+inline(m[1])+"</li>"); return; }
-      if(m=line.match(/^\s*\d+[.)]\s+(.*)/)){ fp(); if(list!=="ol"){ fl(); out.push("<ol>"); list="ol"; } out.push("<li>"+inline(m[1])+"</li>"); return; }
-      fl(); para.push(line); });
+    const haut=()=>pile[pile.length-1], ferme=()=>{ out.push(`</li></${pile.pop().tag}>`); }, fl=()=>{ while(pile.length) ferme(); };
+    const IT=/^(\s*)([-*•+]|\d+[.)])\s+(.*)/, cel=x=>x.trim().replace(/^\||\|$/g,"").split(/(?<!\\)\|/).map(y=>y.trim().replace(/\\\|/g,"|"));
+    for(let n=0;n<L.length;n++){ const line=L[n]; let m;
+      if(!line.trim()){ fp(); let k=n+1; while(k<L.length&&!L[k].trim()) k++; if(!(pile.length&&k<L.length&&IT.test(L[k]))) fl(); continue; }
+      if(line.includes("|")&&/^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?\s*$/.test(L[n+1]||"")&&L[n+1].includes("|")){ fp(); fl(); const h=cel(line); let t=`<div class="tblw"><table><thead><tr>${h.map(x=>`<th>${inline(x)}</th>`).join("")}</tr></thead><tbody>`; n+=2; for(;n<L.length&&L[n].includes("|")&&L[n].trim();n++){ const c=cel(L[n]); t+=`<tr>${h.map((_,i)=>`<td>${inline(c[i]||"")}</td>`).join("")}</tr>`; } n--; out.push(t+"</tbody></table></div>"); continue; }
+      if(m=line.match(/^#{1,6}\s+(.*)/)){ fp(); fl(); out.push("<h3>"+inline(m[1])+"</h3>"); continue; }
+      if(/^\s*([-*_])(\s*\1){2,}\s*$/.test(line)){ fp(); fl(); out.push("<hr>"); continue; }
+      if(/^\s*>/.test(line)){ fp(); fl(); const q=[]; for(;n<L.length&&/^\s*>/.test(L[n]);n++) q.push(L[n].replace(/^\s*>\s?/,"")); n--; out.push("<blockquote>"+q.map(inline).join("<br>")+"</blockquote>"); continue; }
+      if(m=line.match(IT)){ fp(); const ind=m[1].replace(/\t/g,"    ").length, tag=/\d/.test(m[2])?"ol":"ul"; while(pile.length&&haut().ind>ind+1) ferme(); if(pile.length&&Math.abs(haut().ind-ind)<=1){ if(haut().tag===tag) out.push("</li>"); else ferme(); }
+        if(!pile.length||haut().ind<ind-1||haut().tag!==tag){ const st=parseInt(m[2]); out.push(tag==="ol"&&st>1?`<ol start="${st}">`:`<${tag}>`); pile.push({tag,ind}); }
+        const c=m[3].match(/^\[([ xX])\]\s+(.*)/); out.push(c?`<li class="task">${c[1]===" "?"☐":"☑"} ${inline(c[2])}`:"<li>"+inline(m[3])); continue; }
+      if(pile.length&&/^\s{2,}\S/.test(line)){ out.push("<br>"+inline(line.trim())); continue; }
+      fl(); para.push(line); }
     fp(); fl();
   });
   return out.join("");
 }
+function sansFichiers(s){ return String(s).replace(/\n*\[Fichier joint : [^\]]*\][\s\S]*?\[\/Fichier\]/g,""); }
 function textOf(c){ if(typeof c==="string") return c; if(Array.isArray(c)) return c.filter(p=>p.type==="text").map(p=>p.text).join("\n"); return ""; }
 
 /* ---------------- MCP (Roblox Studio) ---------------- */
@@ -1408,7 +1416,7 @@ local fn, serr = nil, nil
 if ok then fn, serr = loadstring(s.Source) end
 if not fn and serr then error("Erreur de syntaxe dans " .. s:GetFullName() .. " : " .. tostring(serr)) end
 print("Installé : " .. s:GetFullName())`;
-  return {kind:"script",lua,where:[svc,...folders,name].join(" > "),cls}; }
+  return {kind:"script",lua,where:[svc,...folders,name].join(" > "),cls,name,path:[svc,...folders]}; }
 async function autoApplyStudio(content,bot,status){
   const rt=runToolOf(); if(!rt) throw new Error("ton serveur MCP n'a pas d'outil pour exécuter du code");
   const errors=[]; const re=/```(?:lua|luau)[^\n]*\n([\s\S]*?)```/gi; let m, i=0; const chips=document.createElement("div"); chips.className="chips"; bot.txt.insertBefore(chips,status);
@@ -1536,7 +1544,7 @@ async function agent(c){
       const lastIsAuto=c.messages.at(-1)?._auto;
       curStep=Steps.add(lastIsAuto?"Vérification dans Studio : console et explorateur":step===0?(c.mode==="image"?"Création de l'image":"Réflexion"):"Suite du travail"); Steps.trackReset(curStep);
       const rid=newRid();
-      try{ r=await apiFetch({method:"POST",headers:headers(),signal:ctl.signal,body:JSON.stringify({rid,messages:forApi(c),mode:c.mode,tier,effort,search:web,lang:replyLang(),plan,spec,light:isAnimReq(c)&&c.mode!=="roblox",tools:c.mode==="image"||!autoStudio?[]:mcp.tools()})}); }
+      try{ r=await apiFetch({method:"POST",headers:headers(),signal:ctl.signal,body:JSON.stringify({rid,messages:forApi(c),mode:c.mode,tier,effort,search:web,lang:replyLang(),plan,spec,light:isAnimReq(c)&&c.mode!=="roblox",tools:c.mode==="image"||!autoStudio?[]:mcp.tools(),...(window.plusBody?plusBody(c):{})})}); }
       catch(e){ if(e.name==="AbortError"||LOCAL_MODE) throw e; r=await recoverRes(rid,setStatus,ctl.signal); if(!r) throw e; }
       ct=r.headers.get("content-type")||"";
       if(r.status===401){ let er=""; try{ er=(await r.clone().json()).error; }catch{} status?.remove(); status=null; bot.txt.closest(".row").remove(); if(er==="login"){ store.del("llmms3-session"); showLogin(); } else { $("gate").style.display="grid"; $("gateCode").focus(); } return; }
@@ -1563,7 +1571,9 @@ async function agent(c){
         if(txt) done={t:"done",message:{role:"assistant",content:txt+"\n\n*(réponse coupée par la connexion — écris « continue » pour la suite)*"},cut:true};
         else throw e;
       }
+      if((!done||(err&&!done.message?.content&&!done.message?.tool_calls?.length&&!imgs.length))&&err&&window.plusAttente&&await plusAttente(err,c,setStatus,ctl.signal)){ seg.remove(); Steps.end(curStep,false,"IA très demandée : nouvel essai"); continue; }
       if(!done) throw Object.assign(new Error(err||"Réponse coupée. Renvoyez votre message."),{nice:true});
+      if(window.plusContinue) await plusContinue(c,done,seg,setStatus,ctl.signal,{plan,spec});
       const msg={...done.message,_tag:tag}; if(imgs.length) msg._images=imgs;
       if(!msg.content&&!msg.tool_calls?.length&&!imgs.length&&err) throw Object.assign(new Error(err),{nice:true});
       c.messages.push(msg); c.t=Date.now(); save();
@@ -1619,7 +1629,7 @@ async function agent(c){
       const isLua=/```(lua|luau)\b/i.test(lastMsg.content), isGame=/```html\b/i.test(lastMsg.content)&&(isGameReq(c)||isGameCode((lastMsg.content.match(/```html\s*\n([\s\S]*?)```/i)||[])[1]||"")); const rounds=isGame?3:boosted(c)&&!isAnimReq(c)?3:isLua?2:1; let corrections=0, lintFixed=0, gameIssues=null;
       for(let k=1;k<=rounds;k++){
         if(isGame){ setStatus("🎮 Test automatique du jeu…"); const gst=Steps.add("Test automatique du jeu (clic JOUER, touches, écran)"); gameIssues=await gameTest(lastMsg.content); Steps.end(gst,!gameIssues.length,gameIssues.length?gameIssues.join("\n"):"Le jeu se lance sans erreur"); }
-        const lint=isLua?luauLint(lastMsg.content):isGame?gameIssues:[];
+        const lint=isLua?luauLint(lastMsg.content):isGame?gameIssues:window.jsLint?jsLint(lastMsg.content):[];
         if(k>1&&!lint.length&&(!boosted(c)||isGame)) break;
         setStatus(rounds>1?`Vérification ${k}/${rounds}…`:"Vérification du code…");
         const rst=Steps.add((rounds>1?`Vérification du code ${k}/${rounds}`:"Vérification du code")+(lint.length?` · ${lint.length} alerte${lint.length>1?"s":""} Luau`:""));
@@ -1816,7 +1826,7 @@ async function bridgeJobs(){ if(mcp.plugin) return null; try{ const base=new URL
 async function runViaBridge(c,bot,status,setStatus,extra,base,existing){
   let id=existing?.id;
   if(!id){
-    const body={messages:forApi(c),mode:c.mode,tier,effort,search:web,lang:replyLang(),plan:extra.plan||"",spec:extra.spec||"",light:isAnimReq(c)&&c.mode!=="roblox"};
+    const body={messages:forApi(c),mode:c.mode,tier,effort,search:web,lang:replyLang(),plan:extra.plan||"",spec:extra.spec||"",light:isAnimReq(c)&&c.mode!=="roblox",...(window.plusBody?plusBody(c):{})};
     const hd=headers(); delete hd["Content-Type"];
     const r=await fetch(base+"/jobs",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({api:location.origin+"/api/chat",headers:hd,body})});
     const j=await r.json().catch(()=>({}));
@@ -1913,7 +1923,7 @@ function wrapPreview(code){
   return /<head[^>]*>/i.test(code)?code.replace(/<head[^>]*>/i,m=>m+g):g+code;
 }
 function isGameCode(code){ return /requestAnimationFrame/.test(code)&&/(keydown|touchstart|pointerdown)/.test(code)&&/(score|game ?over|gameover|vies|lives|niveau|level)/i.test(code); }
-const isGameReq=c=>{ const u=[...c.messages].reverse().find(m=>m.role==="user"&&!m._auto); const t=textOf(u?.content||""); return /\bjeux?\b|\bgame\b|jouable|snake|tetris|pong|flappy|plateforme|platformer|shooter/i.test(t)&&!/roblox|studio|luau/i.test(t); };
+const isGameReq=c=>{ const u=[...c.messages].reverse().find(m=>m.role==="user"&&!m._auto); const t=sansFichiers(textOf(u?.content||"")); return /\bjeux?\b|\bgame\b|jouable|snake|tetris|pong|flappy|plateforme|platformer|shooter/i.test(t)&&!/roblox|studio|luau/i.test(t); };
 let pvSrc="", pvLastErr="";
 function openPreview(code){ pvSrc=code; pvLastErr=""; $("pvErr").hidden=true; const g=isGameCode(code); $("preview").querySelector(".pvt").textContent=g?"🎮 Jeu":"▶ Aperçu"; $("pvFix").title=g?"Le jeu bugue ? L'IA le corrige":""; pvCode=wrapPreview(code); $("pvFrame").srcdoc=""; $("preview").classList.add("open");
   // On ouvre d'abord l'aperçu, PUIS on charge l'animation : sinon elle démarre dans une fenêtre cachée de taille 0 (écran noir)
@@ -2100,9 +2110,9 @@ function embedVideos(el){
     if(/^https?:\/\//.test(a.textContent.trim())){ const onlyLink=block!==a&&block.textContent.trim()===a.textContent.trim(); if(onlyLink) block.remove(); else a.remove(); } });
 }
 
-const BUILTIN=new Set(["recherche_web","meteo","analyse_jeu_roblox","video_youtube"]);
-function toolLabel(name,a){ a=a||{}; return name==="video_youtube"?"▶️ Cherche la vidéo : "+(a.requete||""):name==="meteo"?"🌦 Météo : "+(a.ville||""):name==="recherche_web"?"🔎 "+(a.requete||"recherche"):name==="analyse_jeu_roblox"?"🎮 Analyse du jeu : "+(a.nom||""):null; }
-const isAnimReq=c=>{ const u=[...c.messages].reverse().find(m=>m.role==="user"&&!m._auto); return /cin[ée]matique|animation|anim[ée]|trailer|bande[- ]annonce|intro\b|cutscene|clip|vid[ée]o/i.test(textOf(u?.content||"")); };
+const BUILTIN=new Set(["recherche_web","meteo","analyse_jeu_roblox","video_youtube","doc_roblox","calcul","wikipedia","lire_page","devises"]);
+function toolLabel(name,a){ a=a||{}; const plus={doc_roblox:["📘 Doc Roblox : ",a.nom],calcul:["🧮 ",a.expression],wikipedia:["📖 Wikipédia : ",a.sujet],lire_page:["🔗 Lit la page : ",a.url],devises:["💱 ",a.conversion]}[name]; if(plus) return plus[0]+(plus[1]||""); return name==="video_youtube"?"▶️ Cherche la vidéo : "+(a.requete||""):name==="meteo"?"🌦 Météo : "+(a.ville||""):name==="recherche_web"?"🔎 "+(a.requete||"recherche"):name==="analyse_jeu_roblox"?"🎮 Analyse du jeu : "+(a.nom||""):null; }
+const isAnimReq=c=>{ const u=[...c.messages].reverse().find(m=>m.role==="user"&&!m._auto); return /cin[ée]matique|animation|anim[ée]|trailer|bande[- ]annonce|intro\b|cutscene|clip|vid[ée]o/i.test(sansFichiers(textOf(u?.content||""))); };
 // Mode abusé : plan + relectures seulement pour du vrai code (pas pour une animation web, pour aller vite)
 
 
@@ -2136,7 +2146,7 @@ function addActs(c){
 $("exportChat").onclick=()=>{ $("menu").classList.remove("open"); const c=conv(); if(!c||!c.messages.length) return note("Aucune discussion à exporter.");
   const txt=c.messages.filter(m=>!m._auto).map(m=>(m.role==="user"?"Moi":"llmms ia")+" :\n"+(typeof m.content==="string"?m.content:(m.content||[]).filter(p=>p.type==="text").map(p=>p.text).join("\n"))).join("\n\n———\n\n");
   const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([txt],{type:"text/plain"})); a.download=`llmms-ia-${(c.title||"discussion").replace(/[^\w\- ]+/g,"").slice(0,40)||"discussion"}.txt`; document.body.appendChild(a); a.click(); a.remove(); };
-const NEWS_V="2026-11-20";
+const NEWS_V="2026-12-25";
 if(store.get("llmms3-news","")!==NEWS_V) setTimeout(()=>{ $("news").hidden=false; },1800);
 $("newsOk").onclick=()=>{ $("news").hidden=true; store.set("llmms3-news",NEWS_V); };
 /* ---------------- Abonnements (Stripe) ---------------- */
@@ -2190,8 +2200,9 @@ function gameTest(ans){ const m=ans.match(/```html\s*\n([\s\S]*?)```/i); if(!m) 
 function luauLint(ans){ const out=[]; const re=/```(lua|luau)\s*\n([\s\S]*?)```/gi; let m, n=0;
   while((m=re.exec(ans))){ n++; const before=ans.slice(Math.max(0,m.index-260),m.index); const kind=/LocalScript/i.test(before)?"local":/ModuleScript/i.test(before)?"module":/\bScript\b/.test(before)?"server":"?";
     const name=((before.trim().split("\n").pop()||"").replace(/[*`_:]/g," ").match(/([A-Za-zÀ-ÿ0-9_]+)\s*$/)||[])[1]||`bloc ${n}`; const tag=`[${name}]`;
-    let src=m[2].replace(/--\[(=*)\[[\s\S]*?\]\1\]/g,"").replace(/--[^\n]*/g,"").replace(/\[(=*)\[[\s\S]*?\]\1\]/g,'""').replace(/"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|`(?:\\.|[^`\\])*`/g,'""');
-    const cnt=w=>(src.match(new RegExp("\\b"+w+"\\b","g"))||[]).length; const opens=cnt("function")+cnt("then")+cnt("do")-cnt("elseif"), closes=cnt("end");
+    const src=m[2].replace(/--\[(=*)\[[\s\S]*?\]\1\]|--[^\n]*|\[(=*)\[[\s\S]*?\]\2\]|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|`(?:\\.|[^`\\])*`/g,x=>x.startsWith("--")?"":'""');
+    const ifExpr=(src.match(/(?:[=(,{+*\/%^<>]|\.\.|-|\b(?:return|and|or|not|then|else)\b)\s*\(?\s*if\b/g)||[]).filter(x=>!/^(then|else)/.test(x)).length; // « local x = if a then b else c » n'a pas de « end »
+    const cnt=w=>(src.match(new RegExp("\\b"+w+"\\b","g"))||[]).length; const opens=cnt("function")+cnt("then")+cnt("do")-cnt("elseif")-ifExpr, closes=cnt("end");
     if(opens!==closes) out.push(`${tag} blocs déséquilibrés : ${opens} ouvertures (function/then/do) pour ${closes} « end » → il manque ou il y a trop de « end ».`);
     if(cnt("repeat")!==cnt("until")) out.push(`${tag} « repeat » sans « until » correspondant.`);
     if(/(^|[^.\w])wait\s*\(/.test(src)) out.push(`${tag} wait() est déprécié → task.wait().`);
@@ -2236,8 +2247,8 @@ function setSend(){
     :`<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>`;
   sendBtn.setAttribute("aria-label",busy?"Arrêter":"Envoyer");
 }
-form.addEventListener("submit",e=>{ e.preventDefault(); if(busy){ ctl?.abort(); return; } send(); });
-input.addEventListener("keydown",e=>{ if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing&&!matchMedia("(pointer:coarse)").matches){ e.preventDefault(); if(!busy) send(); } });
+form.addEventListener("submit",e=>{ e.preventDefault(); if(busy){ if(window.plusQueue&&plusQueue()) return; ctl?.abort(); return; } send(); });
+input.addEventListener("keydown",e=>{ if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing&&!matchMedia("(pointer:coarse)").matches){ e.preventDefault(); if(!busy) send(); else window.plusQueue?.(); } });
 function grow(){ input.style.height="auto"; input.style.height=Math.min(input.scrollHeight,240)+"px"; }
 input.addEventListener("input",grow);
 $("gateForm").onsubmit=e=>{ e.preventDefault(); const k=$("gateCode").value.trim(); if(!k) return; store.set("llmms3-code",k); $("gate").style.display="none"; const c=conv(); if(c&&c.messages.at(-1)?.role==="user") runAgent(c); };
@@ -2249,6 +2260,7 @@ if(LOCAL_MODE&&!orKey()){ setTimeout(()=>{ const n=note("Ouverture de llmms ia e
 (async()=>{ const pc=store.get("llmms3-plug",null); if(pc){ try{ const j=await fetch(`/api/studio?op=status&code=${pc}`).then(r=>r.json()); if(j.online) await mcp.connectPlugin(pc); else watchPlugin(pc); }catch{} }
   const u=store.get("llmms3-mcp",null); if(u){ try{ await mcp.connect(u,{headers:store.get("llmms3-mcphdr",{})}); }catch{ studioUI(); } } setTimeout(resumeIfNeeded,600); })();
 </script>
+<script src="plus.js"></script>
 <!--LLMMS_CORE-->
 <script type="module">
 // Kit llmms : modules Luau de référence que l'IA réutilise / adapte (llmms ia 5 en Roblox Studio).

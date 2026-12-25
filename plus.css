@@ -1,0 +1,64 @@
+/* llmms ia — les 50 améliorations */
+.txt{font-size:var(--ts,18px)}
+.tblw{overflow-x:auto;margin:.6em 0 1.1em;border:1px solid var(--line2);border-radius:12px}
+.tblw table{border-collapse:collapse;width:100%;font-size:.88em;line-height:1.5}
+.tblw th,.tblw td{padding:9px 13px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top;min-width:90px}
+.tblw th{color:var(--fg);font-weight:600;background:var(--field)}
+.tblw tr:last-child td{border-bottom:0}
+.txt blockquote{margin:.6em 0 1em;padding:8px 16px;border-radius:10px;background:var(--field);color:var(--muted)}
+.txt hr{border:0;border-top:1px solid var(--line2);margin:1.4em 0}
+.txt li.task{list-style:none;margin-left:-1.2em}
+.pre pre.plie{max-height:300px;overflow:hidden;-webkit-mask-image:linear-gradient(#000 70%,transparent);mask-image:linear-gradient(#000 70%,transparent)}
+.pre .deplier{display:block;width:100%;padding:10px;font-size:13.5px;color:var(--link);border-top:1px solid var(--line)}
+.pre .head{flex-wrap:wrap;gap:6px}
+.pre .hbtns{flex-wrap:wrap}
+.hk{color:#ff8fa0}.hs{color:#a8dc9a}.hc{color:#858c9b;font-style:italic}.hn{color:#f2c27b}.hf{color:#8fc7ff}
+.diff{margin:0;padding:12px 0;overflow-x:auto;font-family:var(--mono);font-size:13px;line-height:1.55}
+.diff div{padding:0 15px;white-space:pre;min-width:max-content}
+.diff .a{background:rgba(70,190,110,.16);color:#a8e8b8}.diff .d{background:rgba(240,90,90,.15);color:#ffb0a8}.diff .g{color:var(--dim)}
+.pbar{display:flex;gap:7px;overflow-x:auto;padding:0 2px 8px;scrollbar-width:none}
+.pbar::-webkit-scrollbar{display:none}
+.pbar button{flex:none;border:1px solid var(--line2);background:var(--panel);color:var(--soft);border-radius:99px;padding:8px 13px;font-size:13.5px;white-space:nowrap}
+.pbar button:hover,.pbar button.on{border-color:var(--accent);color:var(--fg)}
+.pbar button:disabled{opacity:.5}
+.file{display:flex;flex-direction:column;gap:6px}
+.file:not(:empty){padding-bottom:8px}
+.file .q{display:flex;align-items:center;gap:8px;background:var(--panel);border:1px solid var(--line2);border-radius:11px;padding:6px 6px 6px 12px;font-size:14px;color:var(--soft)}
+.file .q span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.file .q button{padding:6px 10px;color:var(--link);font-size:13.5px}
+.cmds{border:1px solid var(--line2);background:var(--panel);border-radius:14px;margin-bottom:8px;max-height:min(46vh,380px);overflow-y:auto;overscroll-behavior:contain;padding:6px}
+.cmds .ct{padding:9px 11px 5px;font-size:12.5px;color:var(--muted)}
+.cmds .c{display:flex;align-items:center;gap:4px}
+.cmds .c>button:first-child{flex:1;min-width:0;text-align:left;padding:10px 11px;border-radius:9px;font-size:15px;color:var(--fg)}
+.cmds .c>button small{display:block;color:var(--muted);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cmds .c>button:hover,.cmds .c.on>button:first-child{background:var(--hover)}
+.cmds .c .x{padding:10px 13px;color:var(--muted)}
+.plusacts{display:flex;flex-wrap:wrap;gap:6px;width:100%}
+.uacts{display:flex;gap:6px;margin-top:8px}
+.uacts button{color:var(--muted);font-size:13px;padding:6px 10px;border-radius:8px;border:1px solid var(--line)}
+.uacts button:hover{color:var(--fg);background:var(--hover)}
+.suites{display:flex;flex-wrap:wrap;gap:7px;margin-top:14px}
+.suites button{border:1px solid var(--acc-line);background:var(--acc-soft);color:var(--fg);border-radius:12px;padding:9px 13px;font-size:14px;text-align:left}
+.suites button:hover{border-color:var(--accent)}
+.fj{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line2);background:var(--panel);border-radius:9px;padding:5px 11px;margin:0 7px 8px 0;font-size:13.5px;color:var(--soft)}
+.recents .r .plusm{flex:none;color:var(--muted);font-size:19px;line-height:1;padding:7px 9px;margin:-7px -9px -7px 0;border-radius:8px}
+.recents .r .plusm:hover{background:var(--active);color:var(--fg)}
+.recents .rm{display:flex;flex-wrap:wrap;gap:6px;padding:2px 10px 10px 34px}
+.recents .rm button{border:1px solid var(--line2);background:var(--panel);border-radius:8px;padding:7px 11px;font-size:13.5px;color:var(--soft)}
+.recents .rm .danger{color:var(--bad)}
+#versBas{position:absolute;right:18px;bottom:100%;margin-bottom:10px;width:42px;height:42px;border-radius:50%;background:var(--panel);border:1px solid var(--line2);color:var(--fg);display:grid;place-items:center;z-index:11;box-shadow:0 8px 22px -10px #000}
+.composer-wrap{position:relative}
+#toastP{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);z-index:90;display:flex;align-items:center;gap:12px;max-width:calc(100vw - 24px);background:var(--panel);border:1px solid var(--line2);border-radius:13px;padding:11px 15px;font-size:14.5px;color:var(--fg);box-shadow:0 18px 44px -16px #000}
+#toastP button{color:var(--link);font-weight:600;padding:5px 7px;white-space:nowrap}
+.dbox textarea.ta{width:100%;min-height:110px;resize:vertical;background:var(--field);border:1px solid var(--line2);border-radius:11px;padding:11px 13px;font-size:15.5px;max-height:none}
+.seg3{display:flex;gap:6px;flex-wrap:wrap}
+.seg3 button{flex:1;border:1px solid var(--line2);background:var(--field);border-radius:10px;padding:10px 8px;font-size:14px;color:var(--soft);white-space:nowrap}
+.seg3 button.on{border-color:var(--accent);background:var(--active);color:var(--fg)}
+@media (max-width:560px){ .txt{font-size:var(--ts,17px)} .tblw th,.tblw td{padding:8px 10px} }
+/* téléphone : le bouton Envoyer sortait de la barre */
+.bar .send{flex:none}
+#modelLbl{overflow:hidden;text-overflow:ellipsis;min-width:0}
+#input:focus-visible{outline:none}
+@media (max-width:560px){ #micBtn{display:none} .bar .grow{flex:1 1 0;min-width:0} .bar .pill{padding:0 5px;flex:none} .bar .sq{flex:none} .bar #picker{flex:0 1 auto;min-width:78px} .bar #modelBtn{width:100%;padding:0 7px;gap:5px} #modelLbl{white-space:nowrap} #filesBtn{position:relative} #filesBtn .fcount{position:absolute;top:-5px;right:-4px;margin:0;min-width:16px;height:16px;font-size:10px} }
+.chatcol{overflow:hidden} /* le décor animé élargissait la page sur téléphone (469 px au lieu de 390) */
+@media (max-width:560px){ #modelBtn .mbi,#modelBtn>svg{display:none} .bar #modelBtn{padding:0 9px;justify-content:center} .composer{padding-inline:10px} }
