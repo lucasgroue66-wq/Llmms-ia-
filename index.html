@@ -623,12 +623,12 @@ body.th-vert{--side:#0d1612;--bg:#09110e;--panel:#121e19;--field:#16251f;--hover
 <div id="news" role="dialog" aria-modal="true" hidden><div class="nc">
   <h2>🔥 Nouvelle mise à jour de llmms ia</h2><p>Voici ce qui change :</p>
   <ul>
-    <li><b>Plus forte en Roblox</b> : 30 fiches d'expert et la doc officielle vérifiée</li>
-    <li><b>Mémoire</b> : écris « retiens que… », ou remplis la 📌 Fiche projet</li>
-    <li><b>Réponses jamais coupées</b> : elle continue et réessaie toute seule</li>
-    <li><b>📄 Fichiers</b> : envoie tes scripts .lua, .txt, .json avec le bouton +</li>
-    <li><b>📦 Export Studio</b> : tous tes scripts dans un seul fichier</li>
-    <li><b>✏️ Modifier</b> un message, <b>⚡ Prompts</b> prêts, <b>✨ Auto</b> pour le modèle</li>
+    <li><b>Code Roblox vérifié pour de vrai</b> : chaque script passe dans le vrai Luau, avec des tests</li>
+    <li><b>🧠 Effort Auto</b> : rapide pour les petites questions, plus poussé pour les grosses</li>
+    <li><b>🔥 Effort max</b> : 2 réponses comparées, notées puis corrigées</li>
+    <li><b>📌 Projets</b> : mémoire, décisions et tâches partagées entre tes discussions</li>
+    <li><b>⚔️ Duel</b> à l'aveugle entre deux modèles, <b>☆</b> pour lui apprendre ton style</li>
+    <li><b>PDF</b>, vidéos YouTube et guides officiels Roblox</li>
   </ul>
   <button type="button" class="go" id="newsOk">C'est parti 🚀</button>
 </div></div>
@@ -932,7 +932,7 @@ const PLUGIN_TOOLS=[
  {name:"search_models",description:"Cherche des modèles gratuits dans la Toolbox Roblox. Renvoie des AssetId.",inputSchema:{type:"object",properties:{query:{type:"string"}},required:["query"]}},
  {name:"insert_model",description:"Insère un modèle de la Toolbox dans Workspace à partir de son AssetId.",inputSchema:{type:"object",properties:{assetId:{type:"number"}},required:["assetId"]}},
  {name:"get_selection",description:"Ce que l'utilisateur a sélectionné dans Studio.",inputSchema:{type:"object",properties:{}}},
- {name:"playtest",description:"MODE TESTEUR : lance une vraie partie de test (Play) dans Studio pendant quelques secondes, puis renvoie le rapport : personnage, leaderstats, interfaces affichées et TOUTES les erreurs serveur et client. checks = code Luau optionnel exécuté côté serveur à la fin du test (il peut faire return \"texte\" pour vérifier quelque chose, ex. return workspace:FindFirstChild(\"Map\") ~= nil).",inputSchema:{type:"object",properties:{seconds:{type:"number",description:"Durée du test (3 à 30 s, 8 par défaut)"},checks:{type:"string",description:"Code Luau de vérification (optionnel)"}}}},
+ {name:"playtest",description:"MODE TESTEUR : lance une vraie partie de test (Play) dans Studio pendant quelques secondes, puis renvoie le rapport : personnage, leaderstats, interfaces affichées et TOUTES les erreurs serveur et client. checks = code Luau optionnel exécuté côté serveur à la fin du test (il peut faire return \"texte\" pour vérifier quelque chose, ex. return workspace:FindFirstChild(\"Map\") ~= nil).",inputSchema:{type:"object",properties:{seconds:{type:"number",description:"Durée du test (3 à 30 s, 8 par défaut)"},players:{type:"number",description:"Joueurs simulés, 1 à 8 (2 ou plus pour tester le multijoueur : vol, échange, combat)"},checks:{type:"string",description:"Code Luau de vérification (optionnel)"}}}},
  {name:"snapshot",description:"Prend une « photo » 3D de la place (pièces visibles). Le site l'affiche à l'utilisateur.",inputSchema:{type:"object",properties:{max:{type:"number"}}}},
  {name:"get_output",description:"Lit les derniers messages de la console (Output) de Studio : erreurs, avertissements, prints. À utiliser après avoir construit ou lancé un test.",inputSchema:{type:"object",properties:{lines:{type:"number"}}}},
  {name:"get_properties",description:"Lit les propriétés principales d'un objet (position, taille, couleur, texte…). path ex. Workspace.Map.Panneau",inputSchema:{type:"object",properties:{path:{type:"string"}},required:["path"]}}];
@@ -1536,6 +1536,7 @@ async function agent(c){
       Steps.end(curStep,!!plan);
       setStatus("Construction…");
     }
+    let fx=null; if(window.forceAvant){ fx=await forceAvant(c,{plan,spec},ctl.signal,setStatus,bot,status); if(fx?.plan) plan=fx.plan; }
     // Studio connecté : le pont fait tourner tout le travail (continue même si le site est fermé)
     let delegated=false;
     if(mcp.connected&&autoStudio&&c.mode!=="image"&&!LOCAL_MODE){ const base=await bridgeJobs(); if(base){ delegated=true; const rj=await runViaBridge(c,bot,status,setStatus,{plan,spec},base); usedTools=rj.usedTools; lastSeg=rj.lastSeg; lastMsg=rj.lastMsg; } }
@@ -1624,23 +1625,24 @@ async function agent(c){
       }
       setStatus("Continue…");
     }
+    if(window.forceApres&&!usedTools&&!applyRounds&&lastMsg&&lastSeg) await forceApres(c,lastMsg,lastSeg,setStatus,ctl.signal,fx);
     // Relecture automatique du code (mode Développement / Roblox, hors construction directe dans Studio)
     if(c.mode!=="image"&&!usedTools&&/```(lua|luau|js|javascript|ts|typescript|py|python|tsx|jsx|html)\b/i.test(lastMsg?.content||"")){
       const isLua=/```(lua|luau)\b/i.test(lastMsg.content), isGame=/```html\b/i.test(lastMsg.content)&&(isGameReq(c)||isGameCode((lastMsg.content.match(/```html\s*\n([\s\S]*?)```/i)||[])[1]||"")); const rounds=isGame?3:boosted(c)&&!isAnimReq(c)?3:isLua?2:1; let corrections=0, lintFixed=0, gameIssues=null;
       for(let k=1;k<=rounds;k++){
         if(isGame){ setStatus("🎮 Test automatique du jeu…"); const gst=Steps.add("Test automatique du jeu (clic JOUER, touches, écran)"); gameIssues=await gameTest(lastMsg.content); Steps.end(gst,!gameIssues.length,gameIssues.length?gameIssues.join("\n"):"Le jeu se lance sans erreur"); }
-        const lint=isLua?luauLint(lastMsg.content):isGame?gameIssues:window.jsLint?jsLint(lastMsg.content):[];
+        const lint=isLua?await (window.luauLintPlus||luauLint)(lastMsg.content):isGame?gameIssues:window.jsLint?jsLint(lastMsg.content):[];
         if(k>1&&!lint.length&&(!boosted(c)||isGame)) break;
         setStatus(rounds>1?`Vérification ${k}/${rounds}…`:"Vérification du code…");
         const rst=Steps.add((rounds>1?`Vérification du code ${k}/${rounds}`:"Vérification du code")+(lint.length?` · ${lint.length} alerte${lint.length>1?"s":""} Luau`:""));
         const fixed=await reviewCode(c,lastMsg.content,ctl.signal,lint);
         Steps.end(rst,true,fixed?"Erreurs trouvées et corrigées":"Aucune erreur trouvée");
         if(!fixed) break;
-        const after=isLua?luauLint(fixed).length:0; if(isLua) lintFixed+=Math.max(0,lint.length-after); else if(isGame) lintFixed+=lint.length;
+        const after=isLua?(await (window.luauLintPlus||luauLint)(fixed)).length:0; if(isLua) lintFixed+=Math.max(0,lint.length-after); else if(isGame) lintFixed+=lint.length;
         corrections++; lastMsg.content=fixed; lastSeg.innerHTML=md(fixed); save();
       }
-      const rest=isLua?luauLint(lastMsg.content).length:0; if(isGame&&corrections){ setStatus("🎮 Dernier test du jeu…"); gameIssues=await gameTest(lastMsg.content); }
-      const ch=document.createElement("div"); ch.className="chips"; ch.innerHTML=`<span class="chip ok">✓ ${corrections?`Code vérifié et corrigé (${corrections} correction${corrections>1?"s":""})`:"Code vérifié"}</span>${isGame&&gameIssues?`<span class="chip ${gameIssues.length?"err":"ok"}">${gameIssues.length?`⚠ Test du jeu : ${gameIssues.length} problème${gameIssues.length>1?"s":""}`:"🎮 Jeu testé : il se lance sans erreur"}</span>`:""}${isLua?`<span class="chip ${rest?"err":"ok"}">${rest?`⚠ ${rest} alerte${rest>1?"s":""} Luau restante${rest>1?"s":""}`:`🛡 Analyse Luau : 0 erreur${lintFixed?` (${lintFixed} corrigée${lintFixed>1?"s":""})`:""}`}</span>`:""}`; bot.txt.insertBefore(ch,status);
+      const rest=isLua?(await (window.luauLintPlus||luauLint)(lastMsg.content)).length:0; if(isGame&&corrections){ setStatus("🎮 Dernier test du jeu…"); gameIssues=await gameTest(lastMsg.content); }
+      const ch=document.createElement("div"); ch.className="chips"; ch.innerHTML=`<span class="chip ok">✓ ${corrections?`Code vérifié et corrigé (${corrections} correction${corrections>1?"s":""})`:"Code vérifié"}</span>${isGame&&gameIssues?`<span class="chip ${gameIssues.length?"err":"ok"}">${gameIssues.length?`⚠ Test du jeu : ${gameIssues.length} problème${gameIssues.length>1?"s":""}`:"🎮 Jeu testé : il se lance sans erreur"}</span>`:""}${isLua?`<span class="chip ${rest?"err":"ok"}">${rest?`⚠ ${rest} alerte${rest>1?"s":""} Luau restante${rest>1?"s":""}`:`🛡 Analyse Luau : 0 erreur${lintFixed?` (${lintFixed} corrigée${lintFixed>1?"s":""})`:""}`}</span>`:""}`; window.forceChips?.(ch); bot.txt.insertBefore(ch,status);
     }
     // Filet de sécurité : Studio connecté mais l'IA a seulement écrit du code → on l'installe nous-mêmes dans la place
     if((usedTools||applyRounds>0)&&mcp.connected&&c.mode!=="image"){ if(!testPhotoShown){ const rep=await testerStudio(bot,status,setStatus); } if(!testPhotoShown) await photoStudio(bot,status,setStatus); }
@@ -2113,8 +2115,8 @@ function embedVideos(el){
     if(/^https?:\/\//.test(a.textContent.trim())){ const onlyLink=block!==a&&block.textContent.trim()===a.textContent.trim(); if(onlyLink) block.remove(); else a.remove(); } });
 }
 
-const BUILTIN=new Set(["recherche_web","meteo","analyse_jeu_roblox","video_youtube","doc_roblox","calcul","wikipedia","lire_page","devises"]);
-function toolLabel(name,a){ a=a||{}; const plus={doc_roblox:["📘 Doc Roblox : ",a.nom],calcul:["🧮 ",a.expression],wikipedia:["📖 Wikipédia : ",a.sujet],lire_page:["🔗 Lit la page : ",a.url],devises:["💱 ",a.conversion]}[name]; if(plus) return plus[0]+(plus[1]||""); return name==="video_youtube"?"▶️ Cherche la vidéo : "+(a.requete||""):name==="meteo"?"🌦 Météo : "+(a.ville||""):name==="recherche_web"?"🔎 "+(a.requete||"recherche"):name==="analyse_jeu_roblox"?"🎮 Analyse du jeu : "+(a.nom||""):null; }
+const BUILTIN=new Set(["recherche_web","meteo","analyse_jeu_roblox","video_youtube","doc_roblox","calcul","wikipedia","lire_page","devises","guide_roblox","nouveautes_roblox","resume_video","recherche_croisee"]);
+function toolLabel(name,a){ a=a||{}; const plus={doc_roblox:["📘 Doc Roblox : ",a.nom],calcul:["🧮 ",a.expression],wikipedia:["📖 Wikipédia : ",a.sujet],lire_page:["🔗 Lit la page : ",a.url],devises:["💱 ",a.conversion],guide_roblox:["📗 Guide Roblox : ",a.sujet],nouveautes_roblox:["🆕 Nouveautés Roblox",""],resume_video:["🎞 Regarde la vidéo",""],recherche_croisee:["🔎 Compare les sources : ",a.question]}[name]; if(plus) return plus[0]+(plus[1]||""); return name==="video_youtube"?"▶️ Cherche la vidéo : "+(a.requete||""):name==="meteo"?"🌦 Météo : "+(a.ville||""):name==="recherche_web"?"🔎 "+(a.requete||"recherche"):name==="analyse_jeu_roblox"?"🎮 Analyse du jeu : "+(a.nom||""):null; }
 const isAnimReq=c=>{ const u=[...c.messages].reverse().find(m=>m.role==="user"&&!m._auto); return /cin[ée]matique|animation|anim[ée]|trailer|bande[- ]annonce|intro\b|cutscene|clip|vid[ée]o/i.test(sansFichiers(textOf(u?.content||""))); };
 // Mode abusé : plan + relectures seulement pour du vrai code (pas pour une animation web, pour aller vite)
 
@@ -2149,7 +2151,7 @@ function addActs(c){
 $("exportChat").onclick=()=>{ $("menu").classList.remove("open"); const c=conv(); if(!c||!c.messages.length) return note("Aucune discussion à exporter.");
   const txt=c.messages.filter(m=>!m._auto).map(m=>(m.role==="user"?"Moi":"llmms ia")+" :\n"+(typeof m.content==="string"?m.content:(m.content||[]).filter(p=>p.type==="text").map(p=>p.text).join("\n"))).join("\n\n———\n\n");
   const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([txt],{type:"text/plain"})); a.download=`llmms-ia-${(c.title||"discussion").replace(/[^\w\- ]+/g,"").slice(0,40)||"discussion"}.txt`; document.body.appendChild(a); a.click(); a.remove(); };
-const NEWS_V="2026-12-25";
+const NEWS_V="2026-12-25b";
 if(store.get("llmms3-news","")!==NEWS_V) setTimeout(()=>{ $("news").hidden=false; },1800);
 $("newsOk").onclick=()=>{ $("news").hidden=true; store.set("llmms3-news",NEWS_V); };
 /* ---------------- Abonnements (Stripe) ---------------- */
@@ -2264,6 +2266,7 @@ if(LOCAL_MODE&&!orKey()){ setTimeout(()=>{ const n=note("Ouverture de llmms ia e
   const u=store.get("llmms3-mcp",null); if(u){ try{ await mcp.connect(u,{headers:store.get("llmms3-mcphdr",{})}); }catch{ studioUI(); } } setTimeout(resumeIfNeeded,600); })();
 </script>
 <script src="plus.js"></script>
+<script src="force.js"></script>
 <!--LLMMS_CORE-->
 <script type="module">
 // Kit llmms : modules Luau de référence que l'IA réutilise / adapte (llmms ia 5 en Roblox Studio).

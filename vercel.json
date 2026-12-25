@@ -17,6 +17,9 @@
     },
     "api/venscord.js": {
       "maxDuration": 30
+    },
+    "api/veille.js": {
+      "maxDuration": 300
     }
   },
   "rewrites": [
@@ -47,6 +50,21 @@
           "value": "no-cache, must-revalidate"
         }
       ]
+    },
+    {
+      "source": "/vendor/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=604800"
+        }
+      ]
+    }
+  ],
+  "crons": [
+    {
+      "path": "/api/veille",
+      "schedule": "17 4 * * 1"
     }
   ]
 }

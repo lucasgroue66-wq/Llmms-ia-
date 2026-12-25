@@ -5,7 +5,9 @@ const P={
   about:()=>store.get("llmms3-about",""), len:()=>store.get("llmms3-len","normal"), niv:()=>store.get("llmms3-niv","normal"),
   rep:()=>store.get("llmms3-reproches",[]), prompts:()=>store.get("llmms3-prompts",[])
 };
-let autoTier=store.get("llmms3-auto",false), textFiles=[], file=[], edition=null;
+// une version précédente écrasait par erreur le réglage « Modifier directement Studio » : on le remet une fois
+if(!store.get("llmms3-fixauto",0)){ store.set("llmms3-fixauto",1); if(store.get("llmms3-auto",true)===false){ store.del("llmms3-auto"); autoStudio=true; $("devAuto").checked=true; } }
+let autoTier=store.get("llmms3-autotier",false), textFiles=[], file=[], edition=null;
 const el=(tag,cls,html)=>{ const e=document.createElement(tag); if(cls) e.className=cls; if(html!=null) e.innerHTML=html; return e; };
 let toastT=null;
 function toastP(txt,action,fn){ $("toastP")?.remove(); clearTimeout(toastT); const d=el("div"); d.id="toastP"; d.setAttribute("role","status"); d.append(txt); if(action){ const b=el("button",""); b.type="button"; b.textContent=action; b.onclick=()=>{ d.remove(); fn(); }; d.append(b); } document.body.append(d); toastT=setTimeout(()=>d.remove(),action?8000:3500); }
@@ -17,7 +19,7 @@ function plusBody(c){
   return {tz,prefs:{about:P.about(),length:P.len(),level:P.niv(),project:c?.project||"",feedback:Object.entries(rep).sort((a,b)=>b[1]-a[1]).slice(0,3).map(x=>x[0]).join(" ; ")}};
 }
 /* Longues discussions : on n'envoie que la DERNIÈRE version de chaque script, les anciennes sont résumées */
-const titreBloc=(avant,lang,code)=>{ const l=avant.split("\n").reverse().find(x=>/[\w]+[\/>][\s\w]|\.(lua|luau|html|js|py|css|json)\b|Script\b/.test(x))||""; const n=(l.match(/`([^`]+)`/)||l.match(/\*\*([^*]+)\*\*/)||[])[1]; if(n) return n.replace(/\s*\((Local|Module)?Script\)/i,"").split(/[\/>›]/).pop().trim(); return lang==="html"&&isGameCode(code)?"jeu html":""; };
+const titreBloc=(avant,lang,code)=>{ const l=avant.split("\n").reverse().find(x=>/[\w]+[\/>][\s\w]|\.(lua|luau|html|js|py|css|json)\b|Script\b/.test(x))||""; const n=(l.match(/`([^`]+)`/)||l.match(/\*\*([^*]+)\*\*/)||(avant.trim().split("\n").pop()||"").match(/^[#\s]*(?:\*\*|`)([\w.-]{2,40})(?:\*\*|`)/)||[])[1]; if(n) return n.replace(/\s*\((Local|Module)?Script\)/i,"").split(/[\/>›]/).pop().trim(); return lang==="html"&&isGameCode(code)?"jeu html":""; };
 function compacter(msgs){
   const vus=new Set(); const out=msgs.slice();
   for(let i=out.length-1;i>=0;i--){ const m=out[i]; if(m.role!=="assistant"||typeof m.content!=="string"||!m.content.includes("```")) continue;
@@ -153,8 +155,8 @@ function choisirTier(txt,m){ const x=sansFichiers(txt).toLowerCase(); if(m==="im
   if(/\b(idées?|concept|nom (de|pour)|trouve[- ]moi un nom)\b/.test(x)) return "idees"; if(/\b(actu\w*|aujourd'hui|dernière?s? (info|nouvelle)s?|prix de|sorti[er]?|météo|score)\b/.test(x)) return "recherche"; return "5.5"; }
 const modelUI0=modelUI; modelUI=()=>{ modelUI0(); const m=$("mmenu"), b=el("button",autoTier?"on":"",`<span class="ic">✨</span><span><div class="nm">Auto</div><div class="ds">Choisit le bon modèle à chaque message</div></span><span class="ck">✓</span>`); b.type="button"; b.setAttribute("role","option"); b.setAttribute("aria-selected",String(autoTier));
   b.onclick=e=>{ e.stopPropagation(); setAuto(true); closeModels(); input.focus(); }; m.querySelector(".hd").after(b); if(autoTier){ m.querySelectorAll("[data-tier].on").forEach(x=>{ x.classList.remove("on"); x.setAttribute("aria-selected","false"); }); $("modelLbl").textContent="Auto · "+tierName(tier); } };
-function setAuto(v){ autoTier=v; store.set("llmms3-auto",v); modelUI(); }
-$("mmenu").addEventListener("click",e=>{ if(e.target.closest("[data-tier]")&&autoTier){ autoTier=false; store.set("llmms3-auto",false); } },true);
+function setAuto(v){ autoTier=v; store.set("llmms3-autotier",v); modelUI(); }
+$("mmenu").addEventListener("click",e=>{ if(e.target.closest("[data-tier]")&&autoTier){ autoTier=false; store.set("llmms3-autotier",false); } },true);
 
 /* ---------- Envoi : mémoire, fichiers, modification, file d'attente ---------- */
 function retenir(txt){ let m=txt.match(/^(?:retiens(?: bien)?|souviens[- ]toi|rappelle[- ]toi|mémorise|note(?: bien)?)\s*(?:que |qu['’]|:\s*)([\s\S]{3,400})$/i);
@@ -204,9 +206,9 @@ addActs=function(c){ const rows=[...thread.children].filter(x=>x.classList.conta
       else if(a==="copy"){ try{ await navigator.clipboard.writeText(m.content); b.textContent="✓ Copié"; setTimeout(()=>b.textContent="📋 Copier",1500); }catch{} }
       else if(a==="up"||a==="down"){ m._fb=a==="up"?1:-1; save(); d.querySelectorAll('[data-a="up"],[data-a="down"]').forEach(x=>x.classList.toggle("on",x===b)); if(a==="down") montrer(RAISONS.map((x,i)=>`<button type="button" data-r="${i}">${esc(x[0].toUpperCase()+x.slice(1))}</button>`).join("")); else z.hidden=true; }
       else if(b.dataset.r){ store.set("llmms3-reproches",[...P.rep(),RAISONS[+b.dataset.r]].slice(-30)); z.hidden=true; toastP("Noté, j'en tiens compte dès la prochaine réponse."); }
-      else if(a==="plus"){ if(!z.hidden){ z.hidden=true; b.setAttribute("aria-expanded","false"); return; } b.setAttribute("aria-expanded","true"); montrer((der?'<button type="button" data-t="0">✂️ Plus court</button><button type="button" data-t="1">🔍 Plus détaillé</button><button type="button" data-t="2">🧒 Plus simple</button><button type="button" data-a="autre">🔀 Autre modèle</button>':"")+'<button type="button" data-a="branche">🌿 Continuer dans une copie</button>'); }
+      else if(a==="plus"){ if(!z.hidden){ z.hidden=true; b.setAttribute("aria-expanded","false"); return; } b.setAttribute("aria-expanded","true"); montrer((der?'<button type="button" data-t="0">✂️ Plus court</button><button type="button" data-t="1">🔍 Plus détaillé</button><button type="button" data-t="2">🧒 Plus simple</button><button type="button" data-a="autre">🔀 Autre modèle</button>':"")+(der&&window.duel?'<button type="button" data-a="duel">⚔️ Duel à l\'aveugle</button>':"")+'<button type="button" data-a="branche">🌿 Continuer dans une copie</button>'); }
       else if(b.dataset.t&&!busy) sendText(["Refais ta dernière réponse en beaucoup plus court, en gardant l'essentiel.","Développe ta dernière réponse : plus de détails, des exemples concrets et les pièges à éviter.","Réexplique ta dernière réponse avec des mots très simples et un exemple, comme à quelqu'un qui débute."][+b.dataset.t]);
-      else if(a==="autre") montrer(["5.5","4","3","propria","studio"].filter(x=>x!==m._tag&&(x!=="studio"||c.mode==="roblox")).map(x=>`<button type="button" data-m="${x}">llmms ia ${esc(tierName(x))}</button>`).join(""));
+      else if(a==="duel"){ z.hidden=true; duel(c); } else if(a==="autre") montrer(["5.5","4","3","propria","studio"].filter(x=>x!==m._tag&&(x!=="studio"||c.mode==="roblox")).map(x=>`<button type="button" data-m="${x}">llmms ia ${esc(tierName(x))}</button>`).join(""));
       else if(b.dataset.m) refaire(c,b.dataset.m); else if(a==="redo") refaire(c);
       else if(a==="branche"&&!busy){ const n=JSON.parse(JSON.stringify({...c,id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),title:("🌿 "+c.title.replace(/^🌿 /,"")).slice(0,60),messages:c.messages.slice(0,g.fin+1),t:Date.now(),pin:false,_job:undefined,_running:false,_resume:false})); convs.unshift(n); curId=n.id; save(); render(); drawRecents(); toastP("Copie créée : l'originale n'a pas bougé."); } }; }); };
 function modifier(c,g){ const m=g.m; edition={c,i:g.i,m}; attachments.length=0; const T=textOf(m.content); input.value=sansFichiers(T).replace(/\n\n\[Vidéo[\s\S]*$/,"").replace(/\n\n\((?:Image précédente)[\s\S]*$/,"").replace(/\n\n\[(?:Style demandé|Message vocal joint)[\s\S]*$/,"").trim();

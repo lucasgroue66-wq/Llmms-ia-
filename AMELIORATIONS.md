@@ -62,3 +62,19 @@ Tout est gratuit et sans nouvelle clé. Code : `lib/fiches.js`, `lib/plus.js` (s
 - Sur téléphone, la page était trop large et le bouton Envoyer sortait de l'écran.
 - « ↻ Refaire » perdait les photos jointes.
 - Le menu affichait encore « 15 messages / jour ».
+
+# 50 idées de plus : des modèles plus puissants
+
+**Réflexion.** 1 Deux réponses comparées (Effort max) · 2 Réponse notée puis corrigée · 3 Gros travail découpé en étapes · 4 Liste de tes demandes cochée · 5 Calculs refaits · 6 Une question si c'est trop flou · 7 Effort automatique · 8 Plan critiqué avant le code · 9 Autre méthode après des échecs · 10 Certitude affichée
+**Modèles.** 11 Classement au Labo · 12 Meilleur modèle par tâche · 13 Un rapide écrit, un fort corrige · 14 Relecteur différent de l'auteur · 15 Secours Groq, Cerebras, Mistral · 16 Nouveaux modèles testés chaque semaine · 17 Modèles en panne mis de côté · 18 Créativité par tâche · 19 Consignes par modèle · 20 Les plus forts gardés pour les demandes dures
+**Roblox.** 21 10 systèmes testés (`bibliotheque/`) · 22 Vrai compilateur Luau · 23 Tests écrits et exécutés · 24 Place lue avant de coder · 25 Modifications ciblées · 26 Test à plusieurs joueurs · 27 Contrôle anti-triche · 28 Mesure du serveur avant / après · 29 Photos du décor vérifiées · 30 Point de retour
+**Connaissances.** 31 Recherche par le sens · 32 Tes scripts comme modèles · 33 Nouveautés Roblox · 34 1 043 guides officiels · 35 Bugs déjà résolus · 36 Réponses aimées · 37 Exemples parfaits · 38 PDF · 39 Vidéos YouTube · 40 Sources comparées
+**Mémoire et mesure.** 41 Projets · 42 Résumé automatique · 43 Décisions · 44 Tâches · 45 Note sur 100 à chaque version · 46 Erreurs fréquentes · 47 Duel à l'aveugle · 48 Réponses réutilisées · 49 Temps par modèle · 50 Consigne courte
+
+## À régler une fois
+- **Studio** (26, 28) : recopier le plugin (⚙ → Paramètres développeur → 🎮 Connecter → Copier le plugin).
+- **Notes, classement et compteurs** (11, 12, 16, 45, 46, 48, 49) : il faut la base Upstash / Vercel KV reliée au projet. Le Labo (`/labo.html`) dit si elle l'est.
+- **Secours** (15), facultatif : `GROQ_API_KEY`, `CEREBRAS_API_KEY` ou `MISTRAL_API_KEY` dans Vercel.
+- `CRON_SECRET`, facultatif : protège la tâche de chaque semaine.
+
+Moteurs inclus : luau-web (MIT) et pdf.js (Apache 2.0), licences dans `vendor/`. Guides : dépôt public Roblox/creator-docs.

@@ -68,3 +68,13 @@
 @media (max-width:380px){ .bar #imgBtn{display:none} .bar .pill{padding:0 3px} }
 @media (max-width:340px){ .bar #filesBtn{display:none} }
 .bar #picker{flex:0 1 auto;min-width:78px} .bar #modelBtn{max-width:100%} .bar .pill:not(#modelBtn),.bar .sq{flex:none} .bar .grow{flex:1 1 0;min-width:0} .bar .pill .lbl{white-space:nowrap}
+/* modèles plus puissants */
+.duel{margin-top:16px;border:1px solid var(--line2);border-radius:14px;padding:14px;background:var(--panel)}
+.duel .dt{margin:0 0 10px;font-size:14.5px;color:var(--muted)}
+.dcols{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.dcols .dc{min-width:0;border:1px solid var(--line);border-radius:11px;padding:11px 13px;max-height:55vh;overflow:auto;font-size:.9em}
+.dcols b{display:block;margin-bottom:6px}
+@media (max-width:760px){ .dcols{grid-template-columns:1fr} }
+.note.flou{color:var(--fg);font-size:16px}
+.note.flou .suites{justify-content:center;margin-top:12px}
+#toastP{width:max-content}

@@ -169,8 +169,9 @@ local function getProps(path)
 end
 -- 🧪 MODE TESTEUR : lance une vraie partie de test (Play), récupère les erreurs serveur + client, vérifie le joueur, puis arrête
 local STS = game:GetService("StudioTestService")
-local function playtest(seconds, checks)
+local function playtest(seconds, checks, joueurs)
 	seconds = math.clamp(tonumber(seconds) or 8, 3, 30)
+	joueurs = math.clamp(math.floor(tonumber(joueurs) or 1), 1, 8)
 	local RS, SSS, SPS = game:GetService("ReplicatedStorage"), game:GetService("ServerScriptService"), game:GetService("StarterPlayer"):FindFirstChildOfClass("StarterPlayerScripts")
 	local remote = Instance.new("RemoteEvent"); remote.Name = "__llmms_log"; remote.Parent = RS
 	local server = Instance.new("Script"); server.Name = "__llmms_testeur"
@@ -182,8 +183,33 @@ local logs, seen = {}, {}
 local function add(tag, m) if m:find("__llmms") then return end local k = tag .. m if not seen[k] then seen[k] = true; table.insert(logs, tag .. " " .. m) end end
 LogService.MessageOut:Connect(function(m, t) if t == Enum.MessageType.MessageError then add("❌ [serveur]", m) elseif t == Enum.MessageType.MessageWarning then add("⚠ [serveur]", m) end end)
 remote.OnServerEvent:Connect(function(_, tag, m) add(tag, tostring(m)) end)
+local attendus = ]] .. joueurs .. [[
+
+local debut = os.clock()
+while #Players:GetPlayers() < attendus and os.clock() - debut < 40 do task.wait(0.5) end
+-- mesure du serveur pendant le test : images par seconde et travail par image
+local Stats = game:GetService("Stats")
+local images, travail, t0 = 0, 0, os.clock()
+local mesure = game:GetService("RunService").Heartbeat:Connect(function() images += 1; pcall(function() travail += Stats.HeartbeatTimeMs end) end)
 task.wait(]] .. seconds .. [[)
+mesure:Disconnect()
+local duree = os.clock() - t0
 local r = { "🧪 Test de " .. ]] .. seconds .. [[ .. " s terminé" }
+do
+	local pieces, libres = 0, 0
+	for _, o in ipairs(workspace:GetDescendants()) do if o:IsA("BasePart") then pieces += 1; if not o.Anchored then libres += 1 end end end
+	table.insert(r, string.format("⏱ Serveur : %.1f ms de travail par image, %d images par seconde, %d pièces dont %d non ancrées", travail / math.max(images, 1), math.floor(images / duree + 0.5), pieces, libres))
+	if attendus > 1 then
+		local tous = Players:GetPlayers()
+		table.insert(r, (#tous >= attendus and "✓ " or "❌ ") .. #tous .. " joueurs connectés sur " .. attendus)
+		for i, j in ipairs(tous) do
+			local h = j.Character and j.Character:FindFirstChildOfClass("Humanoid")
+			local s, t = j:FindFirstChild("leaderstats"), {}
+			if s then for _, v in ipairs(s:GetChildren()) do table.insert(t, v.Name .. "=" .. tostring(v.Value)) end end
+			table.insert(r, (h and "✓ " or "❌ ") .. "Joueur " .. i .. (h and " : personnage OK" or " : pas de personnage") .. (#t > 0 and ", " .. table.concat(t, ", ") or ""))
+		end
+	end
+end
 local p = Players:GetPlayers()[1]
 if p then
 	local ch = p.Character
@@ -272,7 +298,7 @@ game:GetService("LogService").MessageOut:Connect(function(m, t)
 end)
 ]]
 	client.Parent = SPS
-	local ok, res = pcall(function() return STS:ExecutePlayModeAsync({}) end)
+	local ok, res = pcall(function() if joueurs > 1 then return STS:ExecuteMultiplayerTestAsync(joueurs, {}) end return STS:ExecutePlayModeAsync({}) end)
 	for _, o in ipairs({ remote, server, client }) do pcall(function() o:Destroy() end) end
 	if not ok then return "Impossible de lancer le test : " .. tostring(res) .. " (arrête le test en cours dans Studio si besoin)", true end
 	return tostring(res), false
@@ -297,7 +323,7 @@ local function snapshot(max)
 end
 local TOOLS = {
 	snapshot = function(a) return snapshot(a.max) end,
-	playtest = function(a) return playtest(a.seconds, a.checks) end,
+	playtest = function(a) return playtest(a.seconds, a.checks, a.players) end,
 	get_output = function(a) return getOutput(a.lines) end,
 	get_properties = function(a) return getProps(a.path) end,
 	run_code = function(a) return runCode(a.code or a.command or "") end,

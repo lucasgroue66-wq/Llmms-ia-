@@ -1,6 +1,9 @@
 // Vercel : /api/chat (Node 20+). La logique est dans lib/core.js.
 // Mode gratuit : si OpenRouter dit « plus de crédits » (402), on passe sur Google Gemini (gratuit)
 // puis sur le routeur gratuit d'OpenRouter. Clé Google dans Vercel : GEMINI_API_KEY.
+import { ordonner, temperature, conseils, enPanne, noterPanne, noterSucces, delaiMax, jeton, SECOURS, meilleursSecours } from "../lib/modeles.js";
+import { nouveautesRoblox, ERREURS_SUIVIES } from "../lib/force.js";
+import { createHash } from "node:crypto";
 const realFetch = globalThis.fetch;
 const OR_URL = "openrouter.ai/api/v1/chat/completions";
 const GEM_BASE = "https://generativelanguage.googleapis.com/v1beta/openai";
@@ -54,16 +57,48 @@ function cleanSchema(s, d = 0) {
   return o;
 }
 const cleanTools = tools => tools.map(t => ({ type: "function", function: { name: t.function?.name, description: String(t.function?.description || "").slice(0, 1200), parameters: cleanSchema(t.function?.parameters || { type: "object", properties: {} }) } }));
+// ---------- notes du Labo et temps de réponse (gardés 5 min en mémoire) ----------
+let mesures = { notes: {}, ms: {} }, mesuresA = 0;
+async function lireMesures() {
+  if (Date.now() - mesuresA < 5 * 60e3) return mesures;
+  mesuresA = Date.now();
+  try { const j = await kv([["GET", "llmms:notes"], ["HGETALL", "llmms:ms"]]); if (j) { const h = j[1]?.result || [], ms = { ...mesures.ms }; for (let i = 0; i + 1 < h.length; i += 2) ms[h[i]] ??= Number(h[i + 1]); mesures = { notes: JSON.parse(j[0]?.result || "{}") || {}, ms }; } } catch {}
+  return mesures;
+}
+function noterTemps(m, t) { const v = Math.round(mesures.ms[m] ? mesures.ms[m] * 0.8 + t * 0.2 : t); mesures.ms[m] = v; kv([["HSET", "llmms:ms", m, v]]).catch(() => {}); }
+// Attente limitée jusqu'au début de la réponse : un modèle bloqué ne fait plus attendre tout le monde
+async function fetchLimite(url, o, ms) { const c = new AbortController(), t = setTimeout(() => c.abort(new Error("trop long")), ms); o.signal?.addEventListener?.("abort", () => c.abort(), { once: true }); try { return await realFetch(url, { ...o, signal: c.signal }); } finally { clearTimeout(t); } }
+const signer = (r, m) => new Response(r.body, { status: 200, headers: { "Content-Type": r.headers.get("content-type") || "text/event-stream", "x-modele": m } });
+const extraDe = b => b.llmms_info || {};
+// Fournisseurs gratuits en plus (seulement si leur clé est réglée)
+const listesSecours = new Map();
+async function trySecours(b, opts) {
+  const x = extraDe(b); if (x.force) return null;
+  for (const f of SECOURS) {
+    const key = process.env[f.cle]; if (!key || enPanne(f.nom)) continue;
+    try {
+      let l = listesSecours.get(f.nom);
+      if (!l) { const r = await fetchLimite(f.url + "/models", { headers: { Authorization: `Bearer ${key}` } }, 6000); l = meilleursSecours(((await r.json()).data || []).map(m => m.id)); if (l.length) listesSecours.set(f.nom, l); }
+      if (JSON.stringify(b.messages || []).includes('"image_url"')) return null; // pas d'image chez eux
+      for (const model of l) for (const outils of b.tools ? [true, false] : [false]) {
+        const g = { model, stream: !!b.stream, messages: (b.messages || []).map(cleanMsg), max_tokens: Math.min(b.max_tokens || f.max, f.max) }; if (outils) { g.tools = cleanTools(b.tools); g.tool_choice = "auto"; }
+        const t0 = Date.now(), r = await fetchLimite(f.url + "/chat/completions", { method: "POST", headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" }, body: JSON.stringify(g), signal: opts?.signal }, 30e3);
+        if (r.ok) { noterSucces(f.nom); noterTemps(model, Date.now() - t0); return signer(r, model); }
+        if (r.status === 401 || r.status === 429) break;
+      }
+    } catch {}
+    noterPanne(f.nom);
+  }
+  return null;
+}
 async function tryGemini(b, opts) {
   const key = process.env.GEMINI_API_KEY; if (!key) return null;
   const maxMode = (b.messages || []).some(m => m.role === "system" && typeof m.content === "string" && m.content.includes("EFFORT MAX"));
   const effort = maxMode ? "high" : b.reasoning?.effort === "low" ? "low" : b.reasoning?.effort === "high" ? "high" : b.reasoning ? "medium" : "low";
-  let list = await gemModels(key);
-  // réflexion courte demandée : on commence par les modèles « Flash » (les plus rapides), pas les Pro
-  // tout sauf « réflexion poussée » : les modèles « Flash » (5 à 10× plus rapides) passent en premier
-  if (effort !== "high") list = [...list.filter(m => /flash/.test(m) && !/lite/.test(m)), ...list.filter(m => !(/flash/.test(m) && !/lite/.test(m)))];
-  // réflexion poussée : les modèles « Pro » (les plus intelligents) passent en premier
-  if (effort === "high") list = [...list.filter(m => /pro/.test(m)), ...list.filter(m => !/pro/.test(m))];
+  // Ordre : notes du Labo, vitesse, difficulté ; les plus forts sont gardés pour les demandes dures
+  const info = extraDe(b), { notes, ms } = await lireMesures(), tous = await gemModels(key);
+  let list = info.force ? tous.filter(m => m === info.force) : ordonner(tous.filter(m => !enPanne(m)), { effort, notes, ms, cat: info.cat, eviter: tous.find(m => jeton(m) === info.eviter) || "", decale: info.decale, facile: info.facile });
+  if (!list.length) list = info.force ? [] : tous;
   // 1er passage AVEC les outils sur tous les modèles ; sans outils seulement en tout dernier recours
   const passes = b.tools ? [true, false] : [false], ctools = b.tools ? cleanTools(b.tools) : null;
   for (const withTools of passes)
@@ -71,20 +106,23 @@ async function tryGemini(b, opts) {
     if ((gemDead.get(model) || 0) > Date.now()) continue;
     if (withTools && /gemma/i.test(model)) continue; // Gemma ne sait pas utiliser les outils
     const g = { model, stream: !!b.stream, messages: effort === "high" ? boostSystem(b.messages || []) : (b.messages || []).map(cleanMsg), max_tokens: Math.min(Math.max(b.max_tokens || 32000, 16000), 60000) };
+    const temp = temperature(model, { tier: info.tier, mode: info.mode }); if (temp !== undefined) g.temperature = temp;
+    const conseil = info.mode === "mini" || info.facile ? "" : conseils(model, info.cat); if (conseil) { const i = g.messages.findIndex(m => m.role === "system"); if (i >= 0 && typeof g.messages[i].content === "string") g.messages[i] = { ...g.messages[i], content: g.messages[i].content + conseil }; }
     // réflexion « low » demandée (devoirs, mode Rapide) : pas de réflexion du tout → réponse immédiate
     if (!/gemma/i.test(model)) g.reasoning_effort = effort === "low" ? "none" : effort === "medium" ? "low" : "high";
     if (withTools) { g.tools = ctools; g.tool_choice = "auto"; }
     for (let k = 0; k < 5; k++) {
       try {
-        const r = await realFetch(`${GEM_BASE}/chat/completions`, { method: "POST", headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" }, body: JSON.stringify(g), signal: opts?.signal });
-        if (r.ok) return r;
+        const t0 = Date.now(), r = await fetchLimite(`${GEM_BASE}/chat/completions`, { method: "POST", headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" }, body: JSON.stringify(g), signal: opts?.signal }, delaiMax(effort));
+        if (r.ok) { noterSucces(model); noterTemps(model, Date.now() - t0); return signer(r, model); }
+        if (r.status >= 500) noterPanne(model);
         if (r.status === 400 && g.reasoning_effort === "none") { g.reasoning_effort = "low"; continue; }
         if (r.status === 400 && g.reasoning_effort) { delete g.reasoning_effort; continue; }
         if (r.status === 400 && g.max_tokens > 8192) { g.max_tokens = 8192; continue; }
         if (r.status === 400 && withTools) break; // ce modèle refuse les outils : on essaie le modèle suivant AVEC les outils
         if (r.status === 429) { let t = ""; try { t = await r.text(); } catch {} gemDead.set(model, Date.now() + (/limit[^0-9]{0,12}0\b|quota.{0,40}\b0\b/i.test(t) ? 6 * 3600e3 : /per.?day|PerDay|daily/i.test(t) ? 3 * 3600e3 : 30e3)); }
         if (r.status === 404 || r.status === 403) gemDead.set(model, Date.now() + 6 * 3600e3);
-      } catch {}
+      } catch { noterPanne(model); }
       break;
     }
   }
@@ -209,6 +247,8 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 async function freeChat(url, opts, b) {
     if (!b.stream && Array.isArray(b.plugins) && b.plugins.some(p => p?.id === "web")) { const sr = await geminiSearch(b, opts); if (sr) return sr; }
     let g = await tryGemini(b, opts); if (g) return g;
+    if (extraDe(b).force) return new Response(JSON.stringify({ error: { message: "Ce modèle ne répond pas (quota ou panne)." } }), { status: 503, headers: { "Content-Type": "application/json" } });
+    const sec = await trySecours(b, opts); if (sec) return sec;
     // Gemini saturé « à la minute » : on attend qu'un modèle se libère (souvent < 30 s) au lieu d'échouer
     for (let k = 0; k < 2 && process.env.GEMINI_API_KEY; k++) {
       const soon = [...gemDead.values()].filter(t => t > Date.now() && t - Date.now() <= 31e3);
@@ -217,7 +257,7 @@ async function freeChat(url, opts, b) {
       g = await tryGemini(b, opts); if (g) return g;
     }
     const p = await tryPollinations(b, opts); if (p) return p;
-    delete b.reasoning; b.max_tokens = Math.min(b.max_tokens || 16000, 32000); b.messages = boostSystem(b.messages || []);
+    delete b.llmms_info; delete b.reasoning; b.max_tokens = Math.min(b.max_tokens || 16000, 32000); b.messages = boostSystem(b.messages || []);
     let r2 = null;
     if (!orDayDeadUntil) { try { const j = await kv([["GET", "llmms:orday"]]); if (j?.[0]?.result) orDayDeadUntil = Number(j[0].result); } catch {} }
     if (Date.now() > orDayDeadUntil) for (const model of [...(await orFreeModels()).filter(m => (orDead.get(m) || 0) < Date.now()), "openrouter/free"]) {
@@ -236,6 +276,10 @@ let noMoneyChecked = 0;
 let noMoneyUntil = 0; // quand OpenRouter a dit « pas de crédits », on ne le redemande pas pendant 10 min (gagne du temps)
 globalThis.fetch = async (url, opts) => {
   const isOR = String(url).includes(OR_URL);
+  let info = null; // indications internes : jamais envoyées à OpenRouter
+  if (isOR && typeof opts?.body === "string" && opts.body.includes('"llmms"')) { try { const b = JSON.parse(opts.body); info = b.llmms || null; delete b.llmms; opts = { ...opts, body: JSON.stringify(b) }; } catch {} }
+  const avecInfo = b => { if (info) b.llmms_info = info; return b; };
+  if (isOR && info?.force) return freeChat(url, opts, avecInfo(JSON.parse(opts.body))); // Labo : un modèle précis
   // Modèle « Claude Opus 5.5 » choisi exprès : on n'envoie JAMAIS une autre IA à sa place
   if (isOR && typeof opts?.body === "string" && opts.body.includes('"llmms_strict"')) {
     try { const b = JSON.parse(opts.body); delete b.llmms_strict; opts = { ...opts, body: JSON.stringify(b) }; } catch {}
@@ -246,7 +290,7 @@ globalThis.fetch = async (url, opts) => {
     return r;
   }
   if (isOR && !noMoneyUntil && Date.now() - noMoneyChecked > 60e3) { noMoneyChecked = Date.now(); try { const j = await kv([["GET", "llmms:nomoney"]]); if (j?.[0]?.result) noMoneyUntil = Date.now() + 5 * 60e3; } catch {} }
-  if (isOR && Date.now() < noMoneyUntil) { try { const b0 = JSON.parse(opts.body); if (b0.modalities) { const im = await freeImage(b0, opts); if (im) return im; } else { const g0 = await freeChat(url, opts, b0); if (g0?.ok) return g0; } } catch {} }
+  if (isOR && Date.now() < noMoneyUntil) { try { const b0 = JSON.parse(opts.body); if (b0.modalities) { const im = await freeImage(b0, opts); if (im) return im; } else { const g0 = await freeChat(url, opts, avecInfo(b0)); if (g0?.ok) return g0; } } catch {} }
   const r = await realFetch(url, opts);
   if (r.ok || !isOR) return r;
   // Plus de crédits : code 402, ou un autre code avec un message « credits / balance / afford »
@@ -257,7 +301,7 @@ globalThis.fetch = async (url, opts) => {
   try {
     const b = JSON.parse(opts.body);
     if (b.modalities) return (await freeImage(b, opts)) || r; // images : version gratuite (Pollinations)
-    return (await freeChat(url, opts, b)) || r;
+    return (await freeChat(url, opts, avecInfo(b))) || r;
   } catch { return r; }
 };
 // ---------- Limite de messages par personne et par jour ----------
@@ -326,7 +370,7 @@ async function dailyLimit(req, body, email) {
   if (isOwner(email)) return null;
   // On ne compte que les vrais messages de l'utilisateur (pas les étapes internes : relecture, plan, outils…)
   const mode = body.mode || "chat";
-  if (/^(auth_|billing_)/.test(mode) || ["review", "plan", "tool"].includes(mode)) return null;
+  if (/^(auth_|billing_)/.test(mode) || ["review", "plan", "tool", "mini", "stat"].includes(mode)) return null;
   const last = (body.messages || [])[body.messages?.length - 1];
   if (!last || last.role !== "user" || body.light === "auto") return null;
   const plan = await planOf(email), max = PLAN_LIMITS[plan]();
@@ -336,6 +380,26 @@ async function dailyLimit(req, body, email) {
     ? `Tu as utilisé tes ${max} messages gratuits d'aujourd'hui 🙂 Ça revient demain matin, ou passe à llmms ia Pro (30/jour) ou Max (50/jour) avec le bouton ⭐ Abonnements. (Tu es le propriétaire ? ⚙ → Connexion propriétaire : illimité.)`
     : `Tu as utilisé tes ${max} messages ${plan === "max" ? "Max" : "Pro"} d'aujourd'hui 🙂 Ça revient demain matin !`;
   return null;
+}
+// ---------- erreurs fréquentes (compteurs seulement) ----------
+let errTop = null, errA = 0;
+async function erreurs() { if (Date.now() - errA < 10 * 60e3) return errTop; errA = Date.now(); const j = await kv([["HGETALL", "llmms:erreurs"]]), h = j?.[0]?.result || [], l = []; for (let i = 0; i + 1 < h.length; i += 2) l.push([h[i], Number(h[i + 1])]); errTop = l.filter(x => x[1] >= 3).sort((a, b) => b[1] - a[1]).slice(0, 4).map(x => x[0]); return errTop; }
+const outils = { get kv() { return kvConf() ? kv : null; }, erreurs, get modeles() { return (gemList || []).filter(m => /flash/.test(m) && !/lite/.test(m)).slice(0, 3).concat("gemini-flash-latest"); } };
+// ---------- réponses déjà trouvées (questions générales identiques, sans rien de personnel) ----------
+function cleCache(body) {
+  const m = body.messages; if (!body.cache || body.mode !== "chat" || !Array.isArray(m) || m.length !== 1 || typeof m[0]?.content !== "string") return null;
+  const q = m[0].content.trim().toLowerCase().replace(/\s+/g, " ").replace(/[ ?!.]+$/, "");
+  const p = body.prefs || {}; if (p.about || p.project || p.jeu || p.feedback || p.scripts?.length || p.bugs?.length || p.reussites?.length) return null;
+  if (q.length < 12 || q.length > 200 || /[\w.]+@[\w.]+|\d{6,}|https?:|aujourd|hier|demain|maintenant|actu|m[ée]t[ée]o|prix|score|derni|r[ée]cen|nouve|heure|date|id[ée]e|histoire|po[èe]me|invente|\b(je|j'|mon|ma|mes|moi)\b/.test(q)) return null;
+  return "llmms:rep:" + createHash("sha256").update([q, body.tier, body.lang || "", p.length || "", p.level || ""].join("|")).digest("hex").slice(0, 32);
+}
+async function labo(body) {
+  const cle = process.env.GEMINI_API_KEY;
+  if (body.mode === "labo_lire") { mesuresA = 0; const m = await lireMesures(), j = await kv([["LRANGE", "llmms:histo", 0, 19], ["HGETALL", "llmms:erreurs"]]); const h = j?.[1]?.result || [], e = []; for (let i = 0; i + 1 < h.length; i += 2) e.push([ERREURS_SUIVIES[h[i]] || h[i], Number(h[i + 1])]); return { base: !!kvConf(), modeles: cle ? await gemModels(cle) : [], notes: m.notes, ms: m.ms, histo: (j?.[0]?.result || []).map(x => { try { return JSON.parse(x); } catch { return null; } }).filter(Boolean), erreurs: e.sort((a, b) => b[1] - a[1]), secours: SECOURS.map(f => [f.nom, !!process.env[f.cle]]) }; }
+  const n = v => Number.isFinite(v) && v >= 0 && v <= 100 ? Math.round(v) : null, b = body.bilan || {}, o = { roblox: n(b.roblox), code: n(b.code), maths: n(b.maths), texte: n(b.texte), total: n(b.total), date: today() };
+  if (body.modele) { const l = await gemModels(cle); if (!l.includes(body.modele)) return { error: "modèle inconnu" }; mesuresA = 0; const { notes } = await lireMesures(); notes[body.modele] = Object.fromEntries(Object.entries(o).filter(x => x[1] != null)); await kv([["SET", "llmms:notes", JSON.stringify(notes)]]); }
+  else await kv([["LPUSH", "llmms:histo", JSON.stringify({ ...o, version: String(process.env.VERCEL_GIT_COMMIT_SHA || "").slice(0, 7), quoi: String(process.env.VERCEL_GIT_COMMIT_MESSAGE || "").split("\n")[0].slice(0, 80) })], ["LTRIM", "llmms:histo", 0, 49]]);
+  return { ok: true, base: !!kvConf() };
 }
 let mods = null, loadErr = null;
 async function load() {
@@ -380,12 +444,18 @@ export default async function handler(req, res) {
     // Claude Opus 5.5 (payant) : réservé au propriétaire. Propria = Claude Opus 5.5 pour le propriétaire, IA gratuite pour les autres.
     body = body || {};
     body._owner = isOwner(who);
+    if (body.mode === "stat") { // compteurs d'erreurs : seulement des noms connus
+      const l = [...new Set((Array.isArray(body.k) ? body.k : []).filter(k => Object.hasOwn(ERREURS_SUIVIES, k)))].slice(0, 6); const n = l.length ? await bumpCount(`llmms:stat:${today()}:${limitId(req, who)}`) : 0;
+      if (l.length && n <= 200) await kv(l.map(k => ["HINCRBY", "llmms:erreurs", k, 1])); res.status(200).json({ ok: true }); return; }
+    if (/^labo_(lire|noter)$/.test(String(body.mode))) { if (!body._owner) { res.status(403).json({ error: "Le Labo est réservé au propriétaire du site." }); return; } res.status(200).json(await labo(body)); return; }
     if (String(body.tier) === "claude" && !body._owner) { res.status(403).json({ error: "Le modèle « Claude Opus 5.5 » est réservé au propriétaire du site. Choisis un autre modèle 🙂" }); return; }
     const lim = await dailyLimit(req, body || {}, who);
     if (lim) { res.status(429).json({ error: lim }); return; }
 
+    const cc = cleCache(body);
+    if (cc) { const j = await kv([["GET", cc]]), v = j?.[0]?.result; if (v) { res.setHeader("Content-Type", "text/event-stream; charset=utf-8"); res.setHeader("X-Llmms-Model", "cache"); res.status(200).send(v); return; } }
     let out;
-    try { out = await startChat(body || {}, env); }
+    try { out = await startChat(body || {}, env, outils); }
     catch (e) { out = { events: (async function* () { yield { t: "error", v: String(e?.message || e) }; })() }; }
 
     res.setHeader("Cache-Control", "no-cache, no-transform");
@@ -396,10 +466,11 @@ export default async function handler(req, res) {
     if (rid) await saveRes(rid, { done: false });
     if (out.stream) {
       res.setHeader("Content-Type", "text/event-stream; charset=utf-8");
-      res.setHeader("X-Llmms-Model", out.name);
-      const reader = out.stream.getReader(), dec = new TextDecoder(); let all = "";
+      res.setHeader("X-Llmms-Model", out.name); if (out.auteur) res.setHeader("X-Llmms-Auteur", jeton(out.auteur));
+      const reader = out.stream.getReader(), dec = new TextDecoder(); let all = "", fini = false;
       // On lit TOUT, même si le téléphone a coupé la connexion : la réponse est gardée pour être récupérée
-      try { for (;;) { const { value, done } = await reader.read(); if (done) break; if (rid) all += dec.decode(value, { stream: true }); send(Buffer.from(value)); } } catch {}
+      try { for (;;) { const { value, done } = await reader.read(); if (done) break; if (rid || cc) all += dec.decode(value, { stream: true }); send(Buffer.from(value)); } fini = true; } catch {}
+      if (cc && fini && all.length < 60000 && /"finish_reason":\s*"stop"/.test(all) && !/"tool_calls"|"error"/.test(all)) kv([["SET", cc, all, "EX", 43200]]).catch(() => {});
       if (rid) await saveRes(rid, { done: true, ct: "text/event-stream; charset=utf-8", model: out.name, body: all });
       try { res.end(); } catch {}
       return;
