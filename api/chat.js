@@ -96,7 +96,7 @@ async function tryGemini(b, opts) {
   const maxMode = (b.messages || []).some(m => m.role === "system" && typeof m.content === "string" && m.content.includes("EFFORT MAX"));
   const effort = maxMode ? "high" : b.reasoning?.effort === "low" ? "low" : b.reasoning?.effort === "high" ? "high" : b.reasoning ? "medium" : "low";
   // Ordre : notes du Labo, vitesse, difficulté ; les plus forts sont gardés pour les demandes dures
-  const info = extraDe(b), { notes, ms } = await lireMesures(), tous = await gemModels(key);
+  const debut = Date.now(), info = extraDe(b), { notes, ms } = await lireMesures(), tous = await gemModels(key);
   let list = info.force ? tous.filter(m => m === info.force) : ordonner(tous.filter(m => !enPanne(m)), { effort, notes, ms, cat: info.cat, eviter: tous.find(m => jeton(m) === info.eviter) || "", decale: info.decale, facile: info.facile });
   if (!list.length) list = info.force ? [] : tous;
   // 1er passage AVEC les outils sur tous les modèles ; sans outils seulement en tout dernier recours
@@ -110,10 +110,11 @@ async function tryGemini(b, opts) {
     const conseil = info.mode === "mini" || info.facile ? "" : conseils(model, info.cat); if (conseil) { const i = g.messages.findIndex(m => m.role === "system"); if (i >= 0 && typeof g.messages[i].content === "string") g.messages[i] = { ...g.messages[i], content: g.messages[i].content + conseil }; }
     // réflexion « low » demandée (devoirs, mode Rapide) : pas de réflexion du tout → réponse immédiate
     if (!/gemma/i.test(model)) g.reasoning_effort = effort === "low" ? "none" : effort === "medium" ? "low" : "high";
+    if (effort === "high" && Date.now() - debut > 50e3 && g.reasoning_effort) g.reasoning_effort = "low"; // déjà trop attendu : les suivants répondent vite
     if (withTools) { g.tools = ctools; g.tool_choice = "auto"; }
     for (let k = 0; k < 5; k++) {
       try {
-        const t0 = Date.now(), r = await fetchLimite(`${GEM_BASE}/chat/completions`, { method: "POST", headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" }, body: JSON.stringify(g), signal: opts?.signal }, delaiMax(effort));
+        const t0 = Date.now(), r = await fetchLimite(`${GEM_BASE}/chat/completions`, { method: "POST", headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" }, body: JSON.stringify(g), signal: opts?.signal }, info.mode === "review" ? 35e3 : delaiMax(effort));
         if (r.ok) { noterSucces(model); noterTemps(model, Date.now() - t0); return signer(r, model); }
         if (r.status >= 500) noterPanne(model);
         if (r.status === 400 && g.reasoning_effort === "none") { g.reasoning_effort = "low"; continue; }

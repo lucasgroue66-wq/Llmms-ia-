@@ -1636,13 +1636,13 @@ async function agent(c){
         setStatus(rounds>1?`Vérification ${k}/${rounds}…`:"Vérification du code…");
         const rst=Steps.add((rounds>1?`Vérification du code ${k}/${rounds}`:"Vérification du code")+(lint.length?` · ${lint.length} alerte${lint.length>1?"s":""} Luau`:""));
         const fixed=await reviewCode(c,lastMsg.content,ctl.signal,lint);
-        Steps.end(rst,true,fixed?"Erreurs trouvées et corrigées":"Aucune erreur trouvée");
+        Steps.end(rst,true,fixed?"Erreurs trouvées et corrigées":(typeof etatRevue!=="undefined"&&etatRevue)||"Aucune erreur trouvée");
         if(!fixed) break;
         const after=isLua?(await (window.luauLintPlus||luauLint)(fixed)).length:0; if(isLua) lintFixed+=Math.max(0,lint.length-after); else if(isGame) lintFixed+=lint.length;
         corrections++; lastMsg.content=fixed; lastSeg.innerHTML=md(fixed); save();
       }
       const rest=isLua?(await (window.luauLintPlus||luauLint)(lastMsg.content)).length:0; if(isGame&&corrections){ setStatus("🎮 Dernier test du jeu…"); gameIssues=await gameTest(lastMsg.content); }
-      const ch=document.createElement("div"); ch.className="chips"; ch.innerHTML=`<span class="chip ok">✓ ${corrections?`Code vérifié et corrigé (${corrections} correction${corrections>1?"s":""})`:"Code vérifié"}</span>${isGame&&gameIssues?`<span class="chip ${gameIssues.length?"err":"ok"}">${gameIssues.length?`⚠ Test du jeu : ${gameIssues.length} problème${gameIssues.length>1?"s":""}`:"🎮 Jeu testé : il se lance sans erreur"}</span>`:""}${isLua?`<span class="chip ${rest?"err":"ok"}">${rest?`⚠ ${rest} alerte${rest>1?"s":""} Luau restante${rest>1?"s":""}`:`🛡 Analyse Luau : 0 erreur${lintFixed?` (${lintFixed} corrigée${lintFixed>1?"s":""})`:""}`}</span>`:""}`; window.forceChips?.(ch); bot.txt.insertBefore(ch,status);
+      const ch=document.createElement("div"); ch.className="chips"; ch.innerHTML=`<span class="chip ok">✓ ${corrections?`Code vérifié et corrigé (${corrections} correction${corrections>1?"s":""})`:typeof etatRevue!=="undefined"&&/trop lente/.test(etatRevue)&&!isLua&&!isGame?"Code non relu (IA trop lente)":"Code vérifié"}</span>${isGame&&gameIssues?`<span class="chip ${gameIssues.length?"err":"ok"}">${gameIssues.length?`⚠ Test du jeu : ${gameIssues.length} problème${gameIssues.length>1?"s":""}`:"🎮 Jeu testé : il se lance sans erreur"}</span>`:""}${isLua?`<span class="chip ${rest?"err":"ok"}">${rest?`⚠ ${rest} alerte${rest>1?"s":""} Luau restante${rest>1?"s":""}`:`🛡 Analyse Luau : 0 erreur${lintFixed?` (${lintFixed} corrigée${lintFixed>1?"s":""})`:""}`}</span>`:""}`; window.forceChips?.(ch); bot.txt.insertBefore(ch,status);
     }
     // Filet de sécurité : Studio connecté mais l'IA a seulement écrit du code → on l'installe nous-mêmes dans la place
     if((usedTools||applyRounds>0)&&mcp.connected&&c.mode!=="image"){ if(!testPhotoShown){ const rep=await testerStudio(bot,status,setStatus); } if(!testPhotoShown) await photoStudio(bot,status,setStatus); }
@@ -2186,7 +2186,7 @@ function effortUI(){ const e=EFFORTS.find(x=>x[0]===effort); $("effIc").textCont
 $("effBtn").onclick=e=>{ e.stopPropagation(); $("mmenu").classList.remove("open"); const o=$("effMenu").classList.toggle("open"); $("effBtn").setAttribute("aria-expanded",String(o)); };
 document.addEventListener("click",e=>{ if(!e.target.closest("#effPicker")) $("effMenu").classList.remove("open"); });
 effortUI();
-const boosted=c=>effort!=="fast"&&(((effort==="max"||tier==="studio"||tier==="propria"||tier==="5"||c.mode==="roblox")&&(c.mode==="roblox"||(c.mode==="dev"&&!isAnimReq(c))))||(c.mode!=="roblox"&&c.mode!=="image"&&isGameReq(c)));
+let boosted=c=>effort!=="fast"&&(((effort==="max"||tier==="studio"||tier==="propria"||tier==="5"||c.mode==="roblox")&&(c.mode==="roblox"||(c.mode==="dev"&&!isAnimReq(c))))||(c.mode!=="roblox"&&c.mode!=="image"&&isGameReq(c)));
 
 /* ---- Analyseur Luau : repère automatiquement les erreurs classiques avant la relecture ---- */
 /* ---- Testeur automatique des jeux HTML : lance le jeu en cachette, clique sur JOUER, appuie sur des touches, vérifie les erreurs et l'écran noir ---- */

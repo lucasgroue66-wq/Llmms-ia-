@@ -34,7 +34,16 @@ async function luauLintPlus(ans){ const blocs=blocsLua(ans); let l=[...luauLint(
   if(r){ l=l.filter(x=>!/déséquilibrés|« repeat » sans/.test(x)); r.forEach((e,i)=>{ if(e) l.unshift(`[${blocs[i].nom}] erreur de syntaxe Luau, ${e}`); }); }
   l.push(...await lancerTests(blocs)); if(l.length) compterErreurs(l); return [...new Set(l)].slice(0,20); }
 const gameTestF=gameTest; gameTest=async a=>{ const l=await gameTestF(a); if(l.length) compterErreurs(l); return l; };
-const reviewCodeF=reviewCode; reviewCode=async(...a)=>{ const r=await reviewCodeF(...a); return r?sortirTests(await appliquerPatch(a[0],r,null)):r; };
+/* La relecture ne bloque jamais longtemps : si le vrai Luau a compilé et testé le code, elle est inutile ; sinon elle a un temps limité */
+let etatRevue="";
+const reviewCodeF=reviewCode; reviewCode=async(c,t,signal,lint)=>{ etatRevue=""; const max=effort==="max", gros=niv==="difficile";
+  if(!max&&!gros&&!lint?.length&&testsBilan&&testsBilan[0]===testsBilan[1]&&!blocsLua(t).some(b=>!b.module)){ etatRevue="Compilé et testé avec le vrai Luau"; return null; }
+  const k=new AbortController(), stop=()=>k.abort(); signal?.addEventListener("abort",stop,{once:true}); const tm=setTimeout(()=>{ etatRevue="Relecture trop lente : passée"; k.abort(); },max?120e3:gros?75e3:40e3);
+  let r=null; try{ r=await reviewCodeF(c,t,k.signal,lint); }finally{ clearTimeout(tm); signal?.removeEventListener("abort",stop); }
+  return r?sortirTests(await appliquerPatch(c,r,null)):r; };
+/* petite demande (un module, une fonction…) : pas de plan d'architecte ni de relectures en série */
+const petite=c=>{ const u=dernierUser(c), x=sansFichiers(textOf(u?.content||"")).toLowerCase(); return effort!=="max"&&x.length<260&&/\b(module ?script|module|fonction|petit|simple|juste|script qui)\b/.test(x)&&!/\bjeu\b|complet|syst[eè]me|tycoon|simulator/.test(x); };
+const boostedF=boosted; boosted=c=>boostedF(c)&&!petite(c);
 function forceChips(z){ if(testsBilan) z.append(puce(`🧪 Tests exécutés : ${testsBilan[0]}/${testsBilan[1]} réussis`,testsBilan[0]===testsBilan[1]?"ok":"err")); }
 
 /* ---------- 25. modifications ciblées ---------- */
