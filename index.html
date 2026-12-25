@@ -1685,7 +1685,7 @@ async function recoverRes(rid,setStatus,signal){
 async function readLlmms(r,on){
   const ct=r.headers.get("content-type")||"", rd=r.body.getReader(), dec=new TextDecoder(); let buf="", doneEv=null;
   if(ct.includes("event-stream")){
-    let content="", finish=null, think=false; const calls=[], reasoning=new Map();
+    let content="", finish=null, think=false; const calls=[], reasoning=new Map(); const slot=new Map(), complet=a=>{ try{ JSON.parse(a); return true; }catch{ return false; } };
     on({t:"model",v:r.headers.get("x-llmms-model")||""});
     const handle=j=>{
       if(j.error){ on({t:"error",v:j.error.message||"Erreur du modèle."}); return; }
@@ -1693,7 +1693,10 @@ async function readLlmms(r,on){
       if(d.reasoning_details?.length){ mergeReasoning(reasoning,d.reasoning_details); if(!think){ think=true; on({t:"think"}); } }
       else if(d.reasoning&&!think){ think=true; on({t:"think"}); }
       if(d.content){ content+=d.content; on({t:"text",v:d.content}); }
-      for(const tc of d.tool_calls||[]){ const i=tc.index??0; if(!calls[i]) calls[i]={id:"",type:"function",function:{name:"",arguments:""}}; const c=calls[i];
+      for(const tc of d.tool_calls||[]){ const x=tc.index??0; let i=slot.get(x)??x; const deja=calls[i];
+        // plusieurs outils en même temps avec le même numéro (Gemini) : chacun sa case, sinon les noms se collent
+        if(deja&&tc.function?.name&&((tc.id&&deja.id&&tc.id!==deja.id)||(!tc.id&&deja.function.name&&complet(deja.function.arguments)))){ i=calls.length; }
+        slot.set(x,i); if(!calls[i]) calls[i]={id:"",type:"function",function:{name:"",arguments:""}}; const c=calls[i];
         if(tc.id) c.id=tc.id; if(tc.function?.name){ c.function.name+=tc.function.name; on({t:"tool",v:c.function.name}); } if(tc.function?.arguments) c.function.arguments+=tc.function.arguments; }
       if(ch.finish_reason) finish=ch.finish_reason;
     };

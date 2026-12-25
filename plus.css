@@ -62,3 +62,9 @@
 @media (max-width:560px){ #micBtn{display:none} .bar .grow{flex:1 1 0;min-width:0} .bar .pill{padding:0 5px;flex:none} .bar .sq{flex:none} .bar #picker{flex:0 1 auto;min-width:78px} .bar #modelBtn{width:100%;padding:0 7px;gap:5px} #modelLbl{white-space:nowrap} #filesBtn{position:relative} #filesBtn .fcount{position:absolute;top:-5px;right:-4px;margin:0;min-width:16px;height:16px;font-size:10px} }
 .chatcol{overflow:hidden} /* le décor animé élargissait la page sur téléphone (469 px au lieu de 390) */
 @media (max-width:560px){ #modelBtn .mbi,#modelBtn>svg{display:none} .bar #modelBtn{padding:0 9px;justify-content:center} .composer{padding-inline:10px} }
+/* tablettes et petites fenêtres : seulement les icônes, pour garder Envoyer visible */
+#modelLbl{max-width:130px;white-space:nowrap}
+@media (max-width:1180px){ #modelLbl{max-width:66px} .bar .pill .lbl,.bar .mpre,#micBtn{display:none} .bar .pill{flex:none} }
+@media (max-width:380px){ .bar #imgBtn{display:none} .bar .pill{padding:0 3px} }
+@media (max-width:340px){ .bar #filesBtn{display:none} }
+.bar #picker{flex:0 1 auto;min-width:78px} .bar #modelBtn{max-width:100%} .bar .pill:not(#modelBtn),.bar .sq{flex:none} .bar .grow{flex:1 1 0;min-width:0} .bar .pill .lbl{white-space:nowrap}
