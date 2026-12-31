@@ -71,6 +71,14 @@ async function droitsBot(i, g) {
     return `**🔎 Droits du bot vus par Discord**\n${y(adm)} Administrateur\n${y(adm || has(perms, SAL))} Gérer les salons (serveur)\n${y(adm || has(i.app_permissions, ADM | SAL))} Gérer les salons (ici)\n${y(adm || has(perms, ROL))} Gérer les rôles\n🎭 Ses rôles : ${noms}\n⬆️ ${above} rôle(s) qu'il ne peut pas supprimer (au même niveau ou au-dessus)`;
   } catch (e) { return "🔎 Droits du bot illisibles : " + String(e.message || e).slice(0, 150); }
 }
+// le bot reçoit la commande mais n'est pas membre du serveur : on dit pourquoi et on donne le bon lien d'invitation
+async function botAbsent(i, g) {
+  let moi = null; try { moi = await bot("/users/@me"); } catch {}
+  const app = i.application_id, autre = moi && moi.id !== app, perso = i.authorizing_integration_owners && !i.authorizing_integration_owners["0"];
+  const why = autre ? `Le token sur Vercel est celui d'un **autre bot** : **${moi.username}** (${moi.id}), alors que cette commande appartient à l'appli ${app}.\n\nMets le token de la bonne appli dans **DISCORD_BOT_TOKEN** sur Vercel, puis redéploie.`
+    : `**${moi?.username || "Le bot"}** n'est pas membre de ce serveur${perso ? " : la commande vient de l'appli installée sur ton **compte**, pas sur le serveur" : ""}.\n\nClique sur le bouton pour l'ajouter, puis relance la commande.`;
+  return { type: 4, data: { flags: 64, embeds: [{ title: "🚫 Le bot n'est pas dans ce serveur", description: `${why}\n\nServeur : \`${g}\``, color: COL.ko }], components: autre ? [] : [{ type: 1, components: [{ type: 2, style: 5, label: "➕ Ajouter le bot", url: `https://discord.com/oauth2/authorize?client_id=${app}&scope=bot+applications.commands&permissions=8&guild_id=${g}` }] }] } };
+}
 const IDEES = {
   jeu: ["Steal a Pizza : vole les pizzas géantes des autres bases", "Obby où le sol change de couleur toutes les 5 s", "Tycoon de fusées : envoie des fusées sur Mars pour gagner", "Survis à la lave qui monte avec tes potes", "Simulateur de chien : deviens le chien le plus fort", "Cache-cache géant dans un supermarché", "Course de karts avec des pièges brainrot", "Escape de l'école avec un prof géant qui te poursuit"],
   video: ["« J'ai créé mon propre Roblox » avec un time-lapse", "24 h à ne jouer qu'à des jeux brainrot", "Je note les bases de mes abonnés sur Steal a Noflex", "Je donne 1 M de Bloxbux au premier qui trouve le code", "Réaction aux pires jeux Roblox", "Je deviens riche en 1 heure sur EMPIRE MILLIONNAIRE"],
@@ -423,7 +431,7 @@ async function run(i) {
       for (const nm of noms) { try { await bot(`/guilds/${g}/channels`, "POST", { name: voice ? nm.slice(0, 90) : cl(nm), type: voice ? 2 : 0 }); ok2++; } catch { errs++; } }
       return emb(voice ? "🔊 Salons vocaux créés" : "📁 Salons créés", `✅ ${ok2} salon(s) créé(s)${errs ? `\n⚠️ ${errs} échec(s) (permission « Gérer les salons » ?)` : ""}`, COL.ok); }
     case "nettoyer": { if (g === "dm") return eph("Seulement sur un serveur."); const quoi = opt(i, "quoi");
-      let nc = 0, nr = 0, diag = ""; try { const [cs, rs, dg] = await Promise.all([quoi !== "roles" ? bot(`/guilds/${g}/channels`) : [], quoi !== "salons" ? bot(`/guilds/${g}/roles`) : [], droitsBot(i, g)]); diag = dg; nc = (cs || []).length; nr = (rs || []).filter(x => x.name !== "@everyone" && !x.managed).length; } catch (e) { return eph("❌ " + e.message); }
+      let nc = 0, nr = 0, diag = ""; try { const [cs, rs, dg] = await Promise.all([quoi !== "roles" ? bot(`/guilds/${g}/channels`) : [], quoi !== "salons" ? bot(`/guilds/${g}/roles`) : [], droitsBot(i, g)]); diag = dg; nc = (cs || []).length; nr = (rs || []).filter(x => x.name !== "@everyone" && !x.managed).length; } catch (e) { return /10004|50001/.test(e.message) ? await botAbsent(i, g) : eph("❌ " + e.message); }
       const parts = []; if (quoi !== "roles") parts.push(`**${nc}** salon(s)`); if (quoi !== "salons") parts.push(`**${nr}** rôle(s)`);
       if (!nc && !nr) return eph("Rien à supprimer.");
       return { type: 4, data: { flags: 64, embeds: [{ title: "⚠️ Confirmation", description: `Tu es sur le point de supprimer ${parts.join(" et ")}.\n\n**C'est IRRÉVERSIBLE.** Tu es sûr ?\n\n${diag}`, color: COL.ko }], components: [{ type: 1, components: [{ type: 2, style: 4, label: "🗑️ Oui, tout supprimer", custom_id: `wipe:${quoi}:${uid}` }, { type: 2, style: 2, label: "Annuler", custom_id: "wipe:no" }] }] } }; }
