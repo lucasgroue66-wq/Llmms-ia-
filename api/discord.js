@@ -60,6 +60,17 @@ async function bot(path, method = "GET", body) {
   if (!r.ok && r.status !== 204) { const t = await r.text().catch(() => ""); throw new Error(`Discord ${r.status} ${t.slice(0, 120)}`); }
   return r.status === 204 ? null : r.json().catch(() => null);
 }
+// ce que Discord autorise vraiment au bot : rôles portés, permissions du serveur, permissions dans le salon de la commande
+async function droitsBot(i, g) {
+  try {
+    const [m, rs] = await Promise.all([bot(`/guilds/${g}/members/${i.application_id}`), bot(`/guilds/${g}/roles`)]);
+    const mine = rs.filter(r => r.id === g || m.roles.includes(r.id)), has = (p, b) => (BigInt(p || 0) & b) !== 0n, ADM = 8n, SAL = 16n, ROL = 1n << 28n;
+    const perms = mine.reduce((a, r) => a | BigInt(r.permissions || 0), 0n), adm = has(perms, ADM), top = Math.max(0, ...mine.map(r => r.position));
+    const above = rs.filter(r => r.id !== g && !r.managed && r.position >= top).length, y = b => b ? "✅" : "❌";
+    const noms = mine.filter(r => r.id !== g).sort((a, b) => b.position - a.position).slice(0, 8).map(r => `${r.name}${has(r.permissions, ADM) ? " (admin)" : ""}`).join(", ") || "aucun";
+    return `**🔎 Droits du bot vus par Discord**\n${y(adm)} Administrateur\n${y(adm || has(perms, SAL))} Gérer les salons (serveur)\n${y(adm || has(i.app_permissions, ADM | SAL))} Gérer les salons (ici)\n${y(adm || has(perms, ROL))} Gérer les rôles\n🎭 Ses rôles : ${noms}\n⬆️ ${above} rôle(s) qu'il ne peut pas supprimer (au même niveau ou au-dessus)`;
+  } catch (e) { return "🔎 Droits du bot illisibles : " + String(e.message || e).slice(0, 150); }
+}
 const IDEES = {
   jeu: ["Steal a Pizza : vole les pizzas géantes des autres bases", "Obby où le sol change de couleur toutes les 5 s", "Tycoon de fusées : envoie des fusées sur Mars pour gagner", "Survis à la lave qui monte avec tes potes", "Simulateur de chien : deviens le chien le plus fort", "Cache-cache géant dans un supermarché", "Course de karts avec des pièges brainrot", "Escape de l'école avec un prof géant qui te poursuit"],
   video: ["« J'ai créé mon propre Roblox » avec un time-lapse", "24 h à ne jouer qu'à des jeux brainrot", "Je note les bases de mes abonnés sur Steal a Noflex", "Je donne 1 M de Bloxbux au premier qui trouve le code", "Réaction aux pires jeux Roblox", "Je deviens riche en 1 heure sur EMPIRE MILLIONNAIRE"],
@@ -412,10 +423,10 @@ async function run(i) {
       for (const nm of noms) { try { await bot(`/guilds/${g}/channels`, "POST", { name: voice ? nm.slice(0, 90) : cl(nm), type: voice ? 2 : 0 }); ok2++; } catch { errs++; } }
       return emb(voice ? "🔊 Salons vocaux créés" : "📁 Salons créés", `✅ ${ok2} salon(s) créé(s)${errs ? `\n⚠️ ${errs} échec(s) (permission « Gérer les salons » ?)` : ""}`, COL.ok); }
     case "nettoyer": { if (g === "dm") return eph("Seulement sur un serveur."); const quoi = opt(i, "quoi");
-      let nc = 0, nr = 0; try { const [cs, rs] = await Promise.all([quoi !== "roles" ? bot(`/guilds/${g}/channels`) : [], quoi !== "salons" ? bot(`/guilds/${g}/roles`) : []]); nc = (cs || []).length; nr = (rs || []).filter(x => x.name !== "@everyone" && !x.managed).length; } catch (e) { return eph("❌ " + e.message); }
+      let nc = 0, nr = 0, diag = ""; try { const [cs, rs, dg] = await Promise.all([quoi !== "roles" ? bot(`/guilds/${g}/channels`) : [], quoi !== "salons" ? bot(`/guilds/${g}/roles`) : [], droitsBot(i, g)]); diag = dg; nc = (cs || []).length; nr = (rs || []).filter(x => x.name !== "@everyone" && !x.managed).length; } catch (e) { return eph("❌ " + e.message); }
       const parts = []; if (quoi !== "roles") parts.push(`**${nc}** salon(s)`); if (quoi !== "salons") parts.push(`**${nr}** rôle(s)`);
       if (!nc && !nr) return eph("Rien à supprimer.");
-      return { type: 4, data: { flags: 64, embeds: [{ title: "⚠️ Confirmation", description: `Tu es sur le point de supprimer ${parts.join(" et ")}.\n\n**C'est IRRÉVERSIBLE.** Tu es sûr ?`, color: COL.ko }], components: [{ type: 1, components: [{ type: 2, style: 4, label: "🗑️ Oui, tout supprimer", custom_id: `wipe:${quoi}:${uid}` }, { type: 2, style: 2, label: "Annuler", custom_id: "wipe:no" }] }] } }; }
+      return { type: 4, data: { flags: 64, embeds: [{ title: "⚠️ Confirmation", description: `Tu es sur le point de supprimer ${parts.join(" et ")}.\n\n**C'est IRRÉVERSIBLE.** Tu es sûr ?\n\n${diag}`, color: COL.ko }], components: [{ type: 1, components: [{ type: 2, style: 4, label: "🗑️ Oui, tout supprimer", custom_id: `wipe:${quoi}:${uid}` }, { type: 2, style: 2, label: "Annuler", custom_id: "wipe:no" }] }] } }; }
     case "accueil": { const r = opt(i, "role") || "0";
       return { type: 4, data: { embeds: [{ title: "👋 Bienvenue sur le serveur !", description: "Avant d'entrer, réponds à quelques petites questions 👇\nC'est rapide et promis, y'a pas de mauvaise réponse 😄", color: COL.info }], components: [{ type: 1, components: [{ type: 2, style: 3, label: "▶️ Commencer", custom_id: `q:0:${r}` }] }] } }; }
   }
@@ -516,7 +527,8 @@ async function button(i) {
       const d = await r.json().catch(() => ({}));
       if (r.status === 429) { const ms = (d.retry_after || 2) * 1000 + 250; if (Date.now() - t0 + ms > LIM) return "stop"; await sleep(ms); continue; }
       if (d.code === 50074) return "salon obligatoire du mode Communauté (désactive Communauté dans les paramètres du serveur)";
-      if (d.code === 50013 || d.code === 50001) return path.includes("/roles/") ? "rôle au-dessus de celui du bot, ou permission « Gérer les rôles » manquante" : "permission « Gérer les salons » manquante";
+      if (d.code === 50001) return path.includes("/roles/") ? "le bot n'a pas accès au serveur (50001)" : "salon privé que le bot ne voit pas (50001)";
+      if (d.code === 50013) return path.includes("/roles/") ? "rôle au-dessus de celui du bot, ou permission « Gérer les rôles » manquante (50013)" : "permission « Gérer les salons » refusée (50013)";
       return `Discord ${r.status} ${d.message || ""}`.trim(); } };
     const fin = async () => { let dc = 0, dr = 0, errs = 0, stop = false, ici = null; const why = new Set();
       const run = async (path, plus) => { const x = await del(path); if (x === "ok") plus(); else if (x === "stop") stop = true; else { errs++; why.add(x); } };
@@ -527,10 +539,15 @@ async function button(i) {
           ici = ch.find(c => c.id === cur) || null; // le salon de la commande part en dernier, sinon le bilan disparaît avec lui
           for (const c of ch.filter(c => c !== ici).sort((x, y) => (x.type === 4) - (y.type === 4))) { if (stop) break; await run(`/channels/${c.id}`, () => dc++); } }
       } catch (e) { errs++; why.add(String(e.message || e).slice(0, 150)); }
-      const parts = []; if (quoi !== "roles") parts.push(`${dc} salon(s)`); if (quoi !== "salons") parts.push(`${dr} rôle(s)`);
-      const last = ici && !stop;
-      await fetch(`${API}/webhooks/${i.application_id}/${i.token}/messages/@original`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ embeds: [{ title: stop ? "⏸️ Pas fini" : "🗑️ Nettoyage terminé", description: `${parts.join(" et ")} supprimé(s)${errs ? `\n⚠️ ${errs} échec(s) :\n${[...why].map(x => "• " + x).join("\n")}` : ""}${stop ? "\n\nIl en reste : relance `/nettoyer`." : ""}${last ? "\n\nCe salon sera supprimé dans 8 secondes." : ""}`.slice(0, 3900), color: stop || errs ? COL.gold : COL.ok }], components: [] }) }).catch(() => {});
-      if (last) { await sleep(8000); const x = await del(`/channels/${ici.id}`); if (x !== "ok") await fetch(`${API}/webhooks/${i.application_id}/${i.token}/messages/@original`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ embeds: [{ title: "🗑️ Nettoyage terminé", description: `${parts.join(" et ")} supprimé(s)\n⚠️ Ce salon n'a pas pu être supprimé : ${x === "stop" ? "temps écoulé, relance `/nettoyer`" : x}`, color: COL.gold }], components: [] }) }).catch(() => {}); } };
+      const bilan = async (titre, suite, ko) => { const diag = ko ? "\n\n" + await droitsBot(i, g) : "";
+        const parts = []; if (quoi !== "roles") parts.push(`${dc} salon(s)`); if (quoi !== "salons") parts.push(`${dr} rôle(s)`);
+        await fetch(`${API}/webhooks/${i.application_id}/${i.token}/messages/@original`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ embeds: [{ title: titre, description: `${parts.join(" et ")} supprimé(s)${errs ? `\n⚠️ ${errs} échec(s) :\n${[...why].map(x => "• " + x).join("\n")}` : ""}${suite}${diag}`.slice(0, 3900), color: ko ? COL.gold : COL.ok }], components: [] }) }).catch(() => {}); };
+      const reste = "\n\nIl en reste : relance `/nettoyer`.";
+      if (stop) return bilan("⏸️ Pas fini", reste, errs > 0);
+      if (!ici) return bilan("🗑️ Nettoyage terminé", "", errs > 0);
+      await bilan("🗑️ Nettoyage terminé", "\n\nCe salon sera supprimé dans 8 secondes.", errs > 0);
+      await sleep(8000); await run(`/channels/${ici.id}`, () => dc++);
+      if (stop) await bilan("⏸️ Pas fini", reste, errs > 0); else if (errs) await bilan("🗑️ Nettoyage terminé", "", true); };
     const p = fin(); if (bg(p)) return cours;
     // pas d'arrière-plan : on répond à Discord tout de suite (limite de 3 s), puis on travaille
     await fetch(`${API}/interactions/${i.id}/${i.token}/callback`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(cours) }).catch(() => {});
