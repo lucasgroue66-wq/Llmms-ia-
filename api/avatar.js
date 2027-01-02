@@ -1,8 +1,11 @@
 // Vercel : /api/avatar — tête du skin Roblox de LLMMS (Llmms99587), utilisée comme icône du modèle « Propria ».
+// Sert aussi /api/affiche (réécriture dans vercel.json) : l'offre gratuite de Vercel est limitée à 12 fonctions.
+import affiche from "../lib/affiche.js";
 const DEFAULT_USER = process.env.ROBLOX_AVATAR_USER || "Llmms99587";
 const caches = new Map(); // pseudo -> { type, body, at }
 
 export default async function handler(req, res) {
+  if (req.query?.affiche) return affiche(req, res);
   const q = String(req.query?.u || "").trim();
   const USERNAME = /^[A-Za-z0-9_]{3,20}$/.test(q) ? q : DEFAULT_USER;
   try {

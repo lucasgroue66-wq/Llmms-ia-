@@ -24,6 +24,10 @@
   },
   "rewrites": [
     {
+      "source": "/api/affiche",
+      "destination": "/api/avatar?affiche=1"
+    },
+    {
       "source": "/robots.txt",
       "destination": "/api/seo?f=robots"
     },
